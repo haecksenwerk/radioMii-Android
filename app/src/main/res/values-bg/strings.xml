@@ -236,6 +236,10 @@
     <string name="a11y_add_favorite">Добави в любими</string>
     <string name="a11y_remove_favorite">Премахни от любими</string>
     <string name="a11y_skip_news">Пропусни новините</string>
+    <string name="a11y_play">Пусни</string>
+    <string name="a11y_stop">Спри</string>
+    <string name="a11y_open_in_spotify">Отвори в Spotify</string>
+    <string name="a11y_open_in_youtube_music">Отвори в YouTube Music</string>
     <string name="a11y_sort_by_name">Сортирай по име</string>
     <string name="a11y_sort_by_station_count">Сортирай по брой станции</string>
 </resources>

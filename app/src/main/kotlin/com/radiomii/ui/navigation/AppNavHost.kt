@@ -224,7 +224,6 @@ fun AppNavHost(appViewModel: AppViewModel) {
             exit = slideOutVertically(targetOffsetY = { it }),
         ) {
             NowPlayingSheet(
-                appViewModel = appViewModel,
                 onDismiss = { showNowPlaying = false },
                 modifier = Modifier.fillMaxSize(),
             )

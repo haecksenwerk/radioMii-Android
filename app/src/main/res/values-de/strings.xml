@@ -236,6 +236,10 @@
     <string name="a11y_add_favorite">Zu Favoriten hinzufügen</string>
     <string name="a11y_remove_favorite">Aus Favoriten entfernen</string>
     <string name="a11y_skip_news">Nachrichten überspringen</string>
+    <string name="a11y_play">Abspielen</string>
+    <string name="a11y_stop">Stoppen</string>
+    <string name="a11y_open_in_spotify">In Spotify öffnen</string>
+    <string name="a11y_open_in_youtube_music">In YouTube Music öffnen</string>
     <string name="a11y_sort_by_name">Nach Name sortieren</string>
     <string name="a11y_sort_by_station_count">Nach Anzahl der Sender sortieren</string>
 </resources>

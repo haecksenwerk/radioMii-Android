@@ -16,8 +16,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.radiomii.R
 import com.radiomii.domain.model.IcyMetadata
 import com.radiomii.domain.model.SleepTimerState
 import com.radiomii.domain.model.Station
@@ -136,11 +138,13 @@ fun NowPlayingBar(
                                 isPlaying -> Icons.Default.Stop
                                 else -> Icons.Default.PlayArrow
                             },
-                            contentDescription = when {
-                                showSkipNews -> "Skip news"
-                                isPlaying -> "Stop"
-                                else -> "Play"
-                            },
+                            contentDescription = stringResource(
+                                    when {
+                                        showSkipNews -> R.string.a11y_skip_news
+                                        isPlaying -> R.string.a11y_stop
+                                        else -> R.string.a11y_play
+                                    }
+                            ),
                             modifier = Modifier.size(32.dp)
                         )
                     }

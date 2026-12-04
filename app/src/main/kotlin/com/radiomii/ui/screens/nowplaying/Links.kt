@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
+import com.radiomii.domain.model.MusicProvider
+import java.net.URLEncoder
 
 // Adds a missing scheme (e.g. "www.example.com"). Returns null for anything but web links,
 // as station data comes from a public server or imported files.
@@ -25,5 +27,15 @@ internal fun openInBrowser(context: Context, raw: String): Boolean {
         true
     } catch (_: ActivityNotFoundException) {
         false
+    }
+}
+
+// Search link for a song in the chosen streaming service.
+internal fun musicSearchUrl(provider: MusicProvider, artist: String, title: String): String {
+    // %20 rather than "+": in the Spotify link the query is part of the path, where "+" is no space.
+    val query = URLEncoder.encode("$artist $title".trim(), "UTF-8").replace("+", "%20")
+    return when (provider) {
+        MusicProvider.SPOTIFY -> "https://open.spotify.com/search/$query"
+        MusicProvider.YOUTUBE -> "https://music.youtube.com/search?q=$query"
     }
 }

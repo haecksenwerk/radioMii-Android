@@ -6,8 +6,14 @@ import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import com.radiomii.domain.model.*
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -84,6 +90,8 @@ class SettingsDataStore @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val json: Json,
 ) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
         val searchOptsJson = prefs[Keys.SEARCH_OPTIONS_JSON]
         val searchOpts = if (searchOptsJson != null) {
@@ -110,6 +118,11 @@ class SettingsDataStore @Inject constructor(
             } ?: ScheduledNews(),
         )
     }
+
+    // Held for the app's lifetime, so that a screen opened later gets the current settings on
+    // its first frame instead of the defaults. They are read during the splash screen.
+    val settings: StateFlow<AppSettings> =
+        settingsFlow.stateIn(scope, SharingStarted.Eagerly, AppSettings())
 
     val activeStationFlow: Flow<Station?> = context.dataStore.data.map { prefs ->
         val stationJson = prefs[Keys.ACTIVE_STATION_JSON] ?: return@map null

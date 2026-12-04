@@ -2,10 +2,13 @@ package com.radiomii.ui.screens.nowplaying
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.radiomii.data.remote.FaviconFetcherService
 import com.radiomii.data.player.PlayerController
+import com.radiomii.data.prefs.SettingsDataStore
+import com.radiomii.data.remote.FaviconFetcherService
 import com.radiomii.data.repository.FavoritesRepository
 import com.radiomii.data.repository.StationRepository
+import com.radiomii.domain.model.AppSettings
+import com.radiomii.domain.model.ScheduledNews
 import com.radiomii.domain.model.Station
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -43,7 +46,10 @@ class NowPlayingViewModel @Inject constructor(
     private val favoritesRepository: FavoritesRepository,
     private val stationRepository: StationRepository,
     private val faviconFetcherService: FaviconFetcherService,
+    private val settingsDataStore: SettingsDataStore,
 ) : ViewModel() {
+
+    val settings: StateFlow<AppSettings> = settingsDataStore.settings
 
     val activeStation = playerController.activeStation
     val isPlaying = playerController.showsStop
@@ -61,7 +67,16 @@ class NowPlayingViewModel @Inject constructor(
     private val _iconSearchState = MutableStateFlow<IconSearchState>(IconSearchState.Idle)
     val iconSearchState: StateFlow<IconSearchState> = _iconSearchState.asStateFlow()
 
+    fun togglePlayPause() = playerController.togglePlayPause()
+
     fun skipCurrentNews() = playerController.skipCurrentNews()
+
+    fun startSleepTimer(minutes: Int, cancelOnStop: Boolean) =
+        playerController.startSleepTimer(minutes, cancelOnStop)
+
+    fun setScheduledNews(news: ScheduledNews) {
+        viewModelScope.launch { settingsDataStore.setScheduledNews(news) }
+    }
 
     fun toggleFavorite() {
         val station = activeStation.value ?: return

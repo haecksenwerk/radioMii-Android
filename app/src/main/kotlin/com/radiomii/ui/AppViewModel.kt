@@ -7,7 +7,6 @@ import com.radiomii.data.prefs.SettingsDataStore
 import com.radiomii.data.repository.FavoritesRepository
 import com.radiomii.domain.model.AppSettings
 import com.radiomii.domain.model.IcyMetadata
-import com.radiomii.domain.model.ScheduledNews
 import com.radiomii.domain.model.SearchOptions
 import com.radiomii.domain.model.SleepTimerState
 import com.radiomii.domain.model.Station
@@ -38,11 +37,7 @@ class AppViewModel @Inject constructor(
 
     val globalErrorEvent = globalErrorManager.errorEvent
 
-    val settings: StateFlow<AppSettings> = settingsDataStore.settingsFlow.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = AppSettings(),
-    )
+    val settings: StateFlow<AppSettings> = settingsDataStore.settings
 
     suspend fun takeLegacyLanguage(): String? = settingsDataStore.takeLegacyLanguage()
 
@@ -107,9 +102,6 @@ class AppViewModel @Inject constructor(
     fun play(station: Station) = playerController.playStation(station)
     fun togglePlayPause() = playerController.togglePlayPause()
     fun skipCurrentNews() = playerController.skipCurrentNews()
-    fun startSleepTimer(minutes: Int, cancelOnStop: Boolean = false) = playerController.startSleepTimer(minutes, cancelOnStop)
-    fun resetSleepTimer() = playerController.resetSleepTimer()
-    fun setScheduledNews(news: ScheduledNews) = viewModelScope.launch { settingsDataStore.setScheduledNews(news) }
     fun setCompactRow(compact: Boolean) = viewModelScope.launch { settingsDataStore.setCompactRow(compact) }
     fun setShowFilterBar(show: Boolean) = viewModelScope.launch { settingsDataStore.setShowFilterBar(show) }
     fun setSearchHintShown(shown: Boolean) = viewModelScope.launch { settingsDataStore.setSearchHintShown(shown) }

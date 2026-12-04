@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.platform.ClipEntry
-import androidx.core.net.toUri
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -36,18 +35,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.radiomii.R
-import com.radiomii.domain.model.MusicProvider
 import com.radiomii.ui.components.SleepTimerButton
 import com.radiomii.ui.components.StationIcon
-import com.radiomii.ui.AppViewModel
 import kotlinx.coroutines.launch
-import java.net.URLEncoder
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NowPlayingSheet(
-    appViewModel: AppViewModel,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: NowPlayingViewModel = hiltViewModel(),
@@ -58,7 +53,7 @@ fun NowPlayingSheet(
     val metadata by viewModel.metadata.collectAsStateWithLifecycle()
     val sleepTimer by viewModel.sleepTimer.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
-    val settings by appViewModel.settings.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val density = LocalDensity.current
@@ -166,37 +161,14 @@ fun NowPlayingSheet(
                         title = {},
                         actions = {
                             // Music provider open button
-                            val showFindOn = settings.showFindOnButton &&
-                                metadata != null &&
-                                metadata!!.hasContent &&
-                                isPlaying
-                            if (showFindOn) {
-                                IconButton(onClick = {
-                                    val artist = metadata!!.artist
-                                    val title = metadata!!.title
-                                    val query = URLEncoder.encode(
-                                        "$artist $title".trim(),
-                                        "UTF-8",
-                                    )
-                                    val uri = when (settings.findOnProvider) {
-                                        MusicProvider.SPOTIFY ->
-                                            "https://open.spotify.com/search/$query".toUri()
-                                        MusicProvider.YOUTUBE ->
-                                            "https://music.youtube.com/search?q=$query".toUri()
-                                    }
-                                    openLink(uri.toString())
-                                }) {
-                                    Icon(
-                                        imageVector = when (settings.findOnProvider) {
-                                            MusicProvider.SPOTIFY -> Icons.Default.MusicNote
-                                            MusicProvider.YOUTUBE -> Icons.Default.PlayCircle
-                                        },
-                                        contentDescription = when (settings.findOnProvider) {
-                                            MusicProvider.SPOTIFY -> "Open in Spotify"
-                                            MusicProvider.YOUTUBE -> "Open in YouTube Music"
-                                        },
-                                    )
-                                }
+                            val song = metadata?.takeIf { it.hasContent }
+                            if (settings.showFindOnButton && song != null && isPlaying) {
+                                FindOnButton(
+                                    provider = settings.findOnProvider,
+                                    artist = song.artist,
+                                    title = song.title,
+                                    onOpen = openLink,
+                                )
                             }
 
                             // News button — only shown when station is in favorites
@@ -403,7 +375,7 @@ fun NowPlayingSheet(
                         FilledIconButton(
                             onClick = {
                                 if (showSkipButton && !isLoading) viewModel.skipCurrentNews()
-                                else appViewModel.togglePlayPause()
+                                else viewModel.togglePlayPause()
                             },
                             modifier = Modifier.size(72.dp),
                         ) {
@@ -421,7 +393,7 @@ fun NowPlayingSheet(
                             } else {
                                 Icon(
                                     imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
-                                    contentDescription = if (isPlaying) "Stop" else "Play",
+                                    contentDescription = stringResource(if (isPlaying) R.string.a11y_stop else R.string.a11y_play),
                                     modifier = Modifier.size(48.dp),
                                 )
                             }
@@ -446,8 +418,8 @@ fun NowPlayingSheet(
     if (showSleepTimerDialog.value) {
         SleepTimerDialog(
             timerState = sleepTimer,
-            onStart = { minutes, cancelOnStop -> appViewModel.startSleepTimer(minutes, cancelOnStop) },
-            onReset = { appViewModel.resetSleepTimer() },
+            onStart = { minutes, cancelOnStop -> viewModel.startSleepTimer(minutes, cancelOnStop) },
+            onReset = { viewModel.resetSleepTimer() },
             onDismiss = {
                 showSleepTimerDialog.value = false
             },
@@ -468,7 +440,7 @@ fun NowPlayingSheet(
                 onSave = { news ->
                     // There is only one schedule: "off" for this station must not overwrite another's.
                     if (news.enabled || settings.scheduledNews.stationId == news.stationId) {
-                        appViewModel.setScheduledNews(news)
+                        viewModel.setScheduledNews(news)
                     }
                     showNewsDialog.value = false
                 },

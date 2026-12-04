@@ -236,6 +236,10 @@
     <string name="a11y_add_favorite">Aggiungi ai preferiti</string>
     <string name="a11y_remove_favorite">Rimuovi dai preferiti</string>
     <string name="a11y_skip_news">Salta il notiziario</string>
+    <string name="a11y_play">Riproduci</string>
+    <string name="a11y_stop">Interrompi</string>
+    <string name="a11y_open_in_spotify">Apri in Spotify</string>
+    <string name="a11y_open_in_youtube_music">Apri in YouTube Music</string>
     <string name="a11y_sort_by_name">Ordina per nome</string>
     <string name="a11y_sort_by_station_count">Ordina per numero di stazioni</string>
 </resources>
