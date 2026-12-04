@@ -58,6 +58,7 @@ class PlayerController @Inject constructor(
 
     private var retryCount = 0
     private val maxRetries = 5
+    private val offlineGracePeriodMs = 3_000L
     private var lastStation: Station? = null
     private var retryJob: Job? = null
 
@@ -193,15 +194,19 @@ class PlayerController @Inject constructor(
             _isLoading.value = false
             retryJob?.cancel()
             retryJob = scope.launch {
-                val isNetworkError = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
-                        error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
-
-                if (isNetworkError && !networkMonitor.isConnected()) {
-                    globalErrorManager.emitError(GlobalError.NO_INTERNET)
-                    _isPlaying.value = false
-                    return@launch
+                // Check connectivity on every error: a lost connection doesn't always surface
+                // as a network error code. The grace period covers Wi-Fi <-> mobile handovers.
+                if (!networkMonitor.isConnected()) {
+                    delay(offlineGracePeriodMs)
+                    if (!networkMonitor.isConnected()) {
+                        retryCount = 0
+                        _isPlaying.value = false
+                        globalErrorManager.emitError(GlobalError.NO_INTERNET)
+                        return@launch
+                    }
                 }
 
+                // Online, so the stream itself is failing: retry with backoff.
                 if (retryCount < maxRetries) {
                     val delaySeconds = (1L shl retryCount) * 2 // 2, 4, 8, 16, 32s
                     retryCount++
