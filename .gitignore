@@ -11,6 +11,7 @@
 /.idea/deviceManager.xml
 /.idea/studiobot.xml
 /.idea/markdown.xml
+/.idea/doNotAskNotifications.xml
 .DS_Store
 /build
 /captures

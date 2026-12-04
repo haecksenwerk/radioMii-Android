@@ -21,6 +21,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +59,7 @@ class PlayerController @Inject constructor(
     private var retryCount = 0
     private val maxRetries = 5
     private var lastStation: Station? = null
+    private var retryJob: Job? = null
 
     init {
         connect()
@@ -86,6 +88,8 @@ class PlayerController @Inject constructor(
         }
 
         lastStation = station
+        retryJob?.cancel()
+        retryJob = null
         retryCount = 0
         _activeStation.value = station
         icyMetadataHolder.clear()
@@ -140,6 +144,8 @@ class PlayerController @Inject constructor(
         if (ctrl.isPlaying) {
             // Live streams can't be resumed — stop and clear the buffer.
             // Update state immediately; the async onIsPlayingChanged follows but is harmless.
+            retryJob?.cancel()
+            retryJob = null
             ctrl.stop()
             ctrl.clearMediaItems()
             icyMetadataHolder.clear()
@@ -154,6 +160,8 @@ class PlayerController @Inject constructor(
     }
 
     fun stop() {
+        retryJob?.cancel()
+        retryJob = null
         controller?.stop()
         _isPlaying.value = false
         _isLoading.value = false
@@ -162,15 +170,29 @@ class PlayerController @Inject constructor(
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(playing: Boolean) {
             _isPlaying.value = playing
+            if (playing) {
+                retryCount = 0
+            }
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             _isLoading.value = playbackState == Player.STATE_BUFFERING
         }
 
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // Any externally triggered pause (notification action, headphones unplugged,
+            // audio focus loss, sleep timer via stop()) must cancel a pending error retry —
+            // otherwise playback resumes on its own once the backoff delay elapses.
+            if (!playWhenReady) {
+                retryJob?.cancel()
+                retryJob = null
+            }
+        }
+
         override fun onPlayerError(error: PlaybackException) {
             _isLoading.value = false
-            scope.launch {
+            retryJob?.cancel()
+            retryJob = scope.launch {
                 val isNetworkError = error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                         error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
 
@@ -184,7 +206,7 @@ class PlayerController @Inject constructor(
                     val delaySeconds = (1L shl retryCount) * 2 // 2, 4, 8, 16, 32s
                     retryCount++
                     delay(delaySeconds * 1000L)
-                    
+
                     _activeStation.value?.let { station ->
                         val mediaItem = MediaItem.Builder()
                             .setUri(station.streamUrl)
@@ -200,7 +222,7 @@ class PlayerController @Inject constructor(
                             .build()
                         controller?.setMediaItem(mediaItem)
                     }
-                    
+
                     controller?.prepare()
                     controller?.play()
                 } else {
