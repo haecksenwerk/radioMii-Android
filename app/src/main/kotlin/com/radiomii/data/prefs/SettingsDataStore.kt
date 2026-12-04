@@ -97,7 +97,6 @@ class SettingsDataStore @Inject constructor(
             themeColor = ThemeColor.valueOf(prefs[Keys.THEME_COLOR] ?: ThemeColor.MII.name),
             customSourceColorIndex = prefs[Keys.CUSTOM_COLOR_INDEX] ?: 4,
             trueBlack = prefs[Keys.TRUE_BLACK] ?: false,
-            language = prefs[Keys.LANGUAGE] ?: "system",
             compactRow = prefs[Keys.COMPACT_ROW] ?: false,
             backgroundPlayback = prefs[Keys.BACKGROUND_PLAYBACK] ?: false,
             resumeAfterCall = prefs[Keys.RESUME_AFTER_CALL] ?: false,
@@ -137,7 +136,13 @@ class SettingsDataStore @Inject constructor(
     suspend fun setThemeColor(color: ThemeColor) = context.dataStore.edit { it[Keys.THEME_COLOR] = color.name }
     suspend fun setCustomColorIndex(index: Int) = context.dataStore.edit { it[Keys.CUSTOM_COLOR_INDEX] = index }
     suspend fun setTrueBlack(enabled: Boolean) = context.dataStore.edit { it[Keys.TRUE_BLACK] = enabled }
-    suspend fun setLanguage(lang: String) = context.dataStore.edit { it[Keys.LANGUAGE] = lang }
+    // Older versions stored the app language here; AppCompatDelegate owns it now.
+    // Returns the stored tag once and removes it, or null if there is nothing to migrate.
+    suspend fun takeLegacyLanguage(): String? {
+        var language: String? = null
+        context.dataStore.edit { language = it.remove(Keys.LANGUAGE) }
+        return language?.takeIf { it != "system" }
+    }
     suspend fun setCompactRow(compact: Boolean) = context.dataStore.edit { it[Keys.COMPACT_ROW] = compact }
     suspend fun setBackgroundPlayback(enabled: Boolean) = context.dataStore.edit { it[Keys.BACKGROUND_PLAYBACK] = enabled }
     suspend fun setResumeAfterCall(enabled: Boolean) = context.dataStore.edit { it[Keys.RESUME_AFTER_CALL] = enabled }

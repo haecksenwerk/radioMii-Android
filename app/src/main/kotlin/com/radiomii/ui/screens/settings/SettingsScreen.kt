@@ -1,5 +1,8 @@
 package com.radiomii.ui.screens.settings
 
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.os.LocaleListCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -92,6 +95,12 @@ fun SettingsScreen(
 
     // Use explicit MutableState<Boolean> so assignments use `.value` and are visible to the compiler
     val showLanguageDialog = remember { mutableStateOf(false) }
+    // AppCompatDelegate is the only source of the app language. Re-read on configuration
+    // changes, as it can also be changed in the Android settings.
+    val configuration = LocalConfiguration.current
+    var language by remember(configuration) {
+        mutableStateOf(AppCompatDelegate.getApplicationLocales()[0]?.language ?: "system")
+    }
     val showClearFavoritesDialog = remember { mutableStateOf(false) }
     val showCountryDialog = remember { mutableStateOf(false) }
     val showReorderTagsDialog = remember { mutableStateOf(false) }
@@ -631,7 +640,7 @@ fun SettingsScreen(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 SettingsCard {
-                    val langOption = SUPPORTED_LANGUAGES.firstOrNull { it.code == settings.language }
+                    val langOption = SUPPORTED_LANGUAGES.firstOrNull { it.code == language }
                     val langDisplay = langOption?.nativeName ?: stringResource(R.string.settings_appearance_language_system)
                     ClickableRow(
                         title = stringResource(R.string.settings_appearance_language),
@@ -789,9 +798,13 @@ fun SettingsScreen(
     // ─── Language Selection Dialog ──────────────────────────────────────────
     if (showLanguageDialog.value) {
         LanguagePickerDialog(
-            selected = settings.language,
+            selected = language,
             onSelect = { code ->
-                viewModel.setLanguage(code)
+                language = code
+                AppCompatDelegate.setApplicationLocales(
+                    if (code == "system") LocaleListCompat.getEmptyLocaleList()
+                    else LocaleListCompat.forLanguageTags(code)
+                )
                 showLanguageDialog.value = false
             },
             onDismiss = { showLanguageDialog.value = false },

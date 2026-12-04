@@ -32,13 +32,12 @@ fun RadioMiiApp() {
         }
     }
 
-    // Apply per-app locale whenever the language setting changes
-    LaunchedEffect(settings.language) {
-        val locales = if (settings.language == "system")
-            LocaleListCompat.getEmptyLocaleList()
-        else
-            LocaleListCompat.forLanguageTags(settings.language)
-        AppCompatDelegate.setApplicationLocales(locales)
+    // One-time migration. A language already known to the system takes precedence.
+    LaunchedEffect(Unit) {
+        val legacy = appViewModel.takeLegacyLanguage() ?: return@LaunchedEffect
+        if (AppCompatDelegate.getApplicationLocales().isEmpty) {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(legacy))
+        }
     }
 
     RadioMiiTheme(settings = settings) {

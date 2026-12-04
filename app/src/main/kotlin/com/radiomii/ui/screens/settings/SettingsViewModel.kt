@@ -81,7 +81,6 @@ class SettingsViewModel @Inject constructor(
     fun setThemeColor(color: ThemeColor) = viewModelScope.launch { store.setThemeColor(color) }
     fun setCustomColorIndex(index: Int) = viewModelScope.launch { store.setCustomColorIndex(index) }
     fun setTrueBlack(enabled: Boolean) = viewModelScope.launch { store.setTrueBlack(enabled) }
-    fun setLanguage(lang: String) = viewModelScope.launch { store.setLanguage(lang) }
 
     // Playback
     fun setBackgroundPlayback(enabled: Boolean) = viewModelScope.launch { store.setBackgroundPlayback(enabled) }
@@ -187,14 +186,16 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    // Reads the backup and asks for confirmation before anything gets replaced.
+    // Reads the backup and asks for confirmation if there is anything that would be replaced.
     fun loadFavoritesFromUri(uri: Uri) {
         viewModelScope.launch {
             readFavoritesFile(uri).onSuccess { backup ->
-                _pendingImport.value = PendingImport(
-                    backup = backup,
-                    currentCount = favoritesRepository.getSnapshot().stations.size,
-                )
+                val current = favoritesRepository.getSnapshot()
+                if (current.stations.isEmpty() && current.filters.isEmpty()) {
+                    importBackup(backup)
+                } else {
+                    _pendingImport.value = PendingImport(backup, currentCount = current.stations.size)
+                }
             }.onFailure {
                 _importExportMessage.value = ImportExportEvent.LoadError
             }
@@ -204,10 +205,12 @@ class SettingsViewModel @Inject constructor(
     fun confirmImport() {
         val pending = _pendingImport.value ?: return
         _pendingImport.value = null
-        viewModelScope.launch {
-            favoritesRepository.replaceAll(pending.backup.data)
-            _importExportMessage.value = ImportExportEvent.Loaded
-        }
+        viewModelScope.launch { importBackup(pending.backup) }
+    }
+
+    private suspend fun importBackup(backup: SanitizedBackup) {
+        favoritesRepository.replaceAll(backup.data)
+        _importExportMessage.value = ImportExportEvent.Loaded
     }
 
     fun cancelImport() {

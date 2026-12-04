@@ -9,7 +9,6 @@ data class AppSettings(
     val themeColor: ThemeColor = ThemeColor.MII,
     val customSourceColorIndex: Int = 4,   // default: Teal
     val trueBlack: Boolean = false,
-    val language: String = "system",
     val compactRow: Boolean = false,
     val backgroundPlayback: Boolean = false,
     val resumeAfterCall: Boolean = false,

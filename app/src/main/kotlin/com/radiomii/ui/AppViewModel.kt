@@ -53,6 +53,8 @@ class AppViewModel @Inject constructor(
         initialValue = AppSettings(),
     )
 
+    suspend fun takeLegacyLanguage(): String? = settingsDataStore.takeLegacyLanguage()
+
     val activeStation: StateFlow<Station?> = playerController.activeStation.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),

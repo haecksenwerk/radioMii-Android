@@ -57,6 +57,8 @@ class RadioMiiPlayerService : MediaSessionService() {
                     .build()
             )
             .setHandleAudioBecomingNoisy(true)
+            // Holds a Wi-Fi lock in addition to the CPU wake lock, for screen-off streaming.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
 
         // ICY metadata goes to the shared holder (MediaController doesn't reliably forward it).
