@@ -87,49 +87,49 @@ fun NowPlayingBar(
                 )
             }
 
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .size(24.dp),
-                    strokeWidth = 2.dp,
-                )
-            } else {
-                // Wrap play/stop button in a Box so the sleep-timer arc can be
-                // drawn as a Canvas overlay without affecting the click target.
-                Box(contentAlignment = Alignment.Center) {
-                    val activeTimer = sleepTimerState?.takeIf { it.isActive }
-                    if (activeTimer != null) {
-                        val primary = MaterialTheme.colorScheme.primary
-                        val track = MaterialTheme.colorScheme.surfaceVariant
-                        Canvas(modifier = Modifier.size(48.dp)) {
-                            val strokeWidth = 2.5.dp.toPx()
-                            val inset = strokeWidth / 2
-                            val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-                            val topLeft = Offset(inset, inset)
-                            // Track ring
-                            drawArc(
-                                color = track,
-                                startAngle = -90f,
-                                sweepAngle = 360f,
-                                useCenter = false,
-                                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-                                topLeft = topLeft,
-                                size = arcSize,
-                            )
-                            // Progress arc — shrinks as timer counts down
-                            drawArc(
-                                color = primary,
-                                startAngle = -90f,
-                                sweepAngle = 360f * activeTimer.progress,
-                                useCenter = false,
-                                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-                                topLeft = topLeft,
-                                size = arcSize,
-                            )
-                        }
+            // Wrap play/stop button in a Box so the sleep-timer arc can be
+            // drawn as a Canvas overlay without affecting the click target.
+            Box(contentAlignment = Alignment.Center) {
+                val activeTimer = sleepTimerState?.takeIf { it.isActive }
+                if (activeTimer != null) {
+                    val primary = MaterialTheme.colorScheme.primary
+                    val track = MaterialTheme.colorScheme.surfaceVariant
+                    Canvas(modifier = Modifier.size(48.dp)) {
+                        val strokeWidth = 2.5.dp.toPx()
+                        val inset = strokeWidth / 2
+                        val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+                        val topLeft = Offset(inset, inset)
+                        // Track ring
+                        drawArc(
+                            color = track,
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                            topLeft = topLeft,
+                            size = arcSize,
+                        )
+                        // Progress arc — shrinks as timer counts down
+                        drawArc(
+                            color = primary,
+                            startAngle = -90f,
+                            sweepAngle = 360f * activeTimer.progress,
+                            useCenter = false,
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                            topLeft = topLeft,
+                            size = arcSize,
+                        )
                     }
-                    IconButton(onClick = { if (showSkipNews) onSkipNews() else onTogglePlayPause() }) {
+                }
+                IconButton(
+                    onClick = { if (showSkipNews && !isLoading) onSkipNews() else onTogglePlayPause() },
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
                         Icon(
                             imageVector = when {
                                 showSkipNews -> Icons.Default.SkipNext

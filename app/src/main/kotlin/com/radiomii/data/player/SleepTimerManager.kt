@@ -20,7 +20,7 @@ class SleepTimerManager @Inject constructor(
     private val playerController: PlayerController,
     private val settingsDataStore: SettingsDataStore,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var timerJob: Job? = null
 
     private val _state = MutableStateFlow(SleepTimerState())

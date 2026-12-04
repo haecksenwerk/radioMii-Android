@@ -396,7 +396,7 @@ fun NowPlayingSheet(
                     ) {
                         FilledIconButton(
                             onClick = {
-                                if (showSkipButton) viewModel.skipCurrentNews()
+                                if (showSkipButton && !isLoading) viewModel.skipCurrentNews()
                                 else appViewModel.togglePlayPause()
                             },
                             modifier = Modifier.size(72.dp),

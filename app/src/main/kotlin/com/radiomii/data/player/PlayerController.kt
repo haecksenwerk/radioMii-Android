@@ -136,13 +136,14 @@ class PlayerController @Inject constructor(
     }
 
     fun togglePlayPause() {
-        if (!networkMonitor.isConnected() && !_isPlaying.value) {
-            globalErrorManager.emitError(GlobalError.NO_INTERNET)
-            return
-        }
-
         val ctrl = controller ?: return
-        if (ctrl.isPlaying) {
+        val state = ctrl.playbackState
+        // Not isPlaying: that is false while buffering, which must be cancellable too.
+        // playWhenReady alone isn't enough, as it stays true after stop() and errors.
+        val isActive = ctrl.playWhenReady &&
+                (state == Player.STATE_BUFFERING || state == Player.STATE_READY)
+
+        if (isActive) {
             // Live streams can't be resumed — stop and clear the buffer.
             // Update state immediately; the async onIsPlayingChanged follows but is harmless.
             retryJob?.cancel()
@@ -152,8 +153,11 @@ class PlayerController @Inject constructor(
             icyMetadataHolder.clear()
             _isPlaying.value = false
             _isLoading.value = false
-        } else if (ctrl.mediaItemCount == 0) {
-            // No media item (cold restore or after stop) — reload and play
+        } else if (!networkMonitor.isConnected()) {
+            globalErrorManager.emitError(GlobalError.NO_INTERNET)
+        } else if (state == Player.STATE_IDLE || state == Player.STATE_ENDED || ctrl.mediaItemCount == 0) {
+            // Cold restore, sleep timer, error or ended stream: play() without prepare()
+            // would do nothing, so reload the station.
             _activeStation.value?.let { playStation(it) }
         } else {
             ctrl.play()
@@ -182,7 +186,7 @@ class PlayerController @Inject constructor(
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             // Any externally triggered pause (notification action, headphones unplugged,
-            // audio focus loss, sleep timer via stop()) must cancel a pending error retry —
+            // audio focus loss) must cancel a pending error retry —
             // otherwise playback resumes on its own once the backoff delay elapses.
             if (!playWhenReady) {
                 retryJob?.cancel()
