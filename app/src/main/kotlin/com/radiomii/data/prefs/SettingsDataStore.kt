@@ -52,7 +52,7 @@ private data class SerializableSearchOptions(
 
 
 private fun SerializableSearchOptions.toDomain() = SearchOptions(
-    searchMode = SearchMode.valueOf(searchMode),
+    searchMode = enumOrDefault(searchMode, SearchMode.TAG),
     country = country,
     sortOrder = SortOrder.entries.firstOrNull { it.apiValue == sortOrder } ?: SortOrder.CLICK_COUNT,
     bitrateMin = bitrateMin,
@@ -61,8 +61,7 @@ private fun SerializableSearchOptions.toDomain() = SearchOptions(
     isHttpsOnly = isHttpsOnly,
     showTagButtons = showTagButtons,
     tagOrder = tagOrder,
-    tagShortcutMode = runCatching { TagShortcutMode.valueOf(tagShortcutMode) }
-        .getOrDefault(TagShortcutMode.CARDS),
+    tagShortcutMode = enumOrDefault(tagShortcutMode, TagShortcutMode.CARDS),
 )
 
 private fun SearchOptions.toSerializable() = SerializableSearchOptions(
@@ -92,13 +91,13 @@ class SettingsDataStore @Inject constructor(
         } else SerializableSearchOptions()
 
         AppSettings(
-            themeMode = ThemeMode.valueOf(prefs[Keys.THEME_MODE] ?: ThemeMode.SYSTEM.name),
-            themeColor = ThemeColor.valueOf(prefs[Keys.THEME_COLOR] ?: ThemeColor.MII.name),
+            themeMode = enumOrDefault(prefs[Keys.THEME_MODE], ThemeMode.SYSTEM),
+            themeColor = enumOrDefault(prefs[Keys.THEME_COLOR], ThemeColor.MII),
             customSourceColorIndex = prefs[Keys.CUSTOM_COLOR_INDEX] ?: 4,
             trueBlack = prefs[Keys.TRUE_BLACK] ?: false,
             compactRow = prefs[Keys.COMPACT_ROW] ?: false,
             backgroundPlayback = prefs[Keys.BACKGROUND_PLAYBACK] ?: false,
-            findOnProvider = MusicProvider.valueOf(prefs[Keys.FIND_ON_PROVIDER] ?: MusicProvider.SPOTIFY.name),
+            findOnProvider = enumOrDefault(prefs[Keys.FIND_ON_PROVIDER], MusicProvider.SPOTIFY),
             showFindOnButton = prefs[Keys.SHOW_FIND_ON_BUTTON] ?: AppSettings().showFindOnButton,
             showFilterBar = prefs[Keys.SHOW_FILTER_BAR] ?: true,
             highlightUnassigned = prefs[Keys.HIGHLIGHT_UNASSIGNED] ?: false,

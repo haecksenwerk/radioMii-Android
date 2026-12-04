@@ -240,4 +240,19 @@ class FavoritesDataStoreTest {
         assertEquals(listOf("Rock"), filterMap["f1"])
         assertEquals(listOf("Jazz"), filterMap["f2"])
     }
+
+    @Test
+    fun `mergeAll assigns imported stations using the existing filter spelling`() = testScope.runTest {
+        store.createFilter("Rock")
+
+        store.mergeAll(
+            FavoritesData(
+                stations = listOf(station("g1")),
+                filters = listOf("rock"),
+                filterMap = mapOf("g1" to listOf("rock")),
+            ),
+        )
+
+        assertEquals(listOf("Rock"), store.filterMapFlow.first()["g1"])
+    }
 }

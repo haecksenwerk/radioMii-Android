@@ -29,7 +29,6 @@ interface RadioBrowserService {
     @GET("json/countries")
     suspend fun getCountries(): List<CountryDto>
 
-    @Suppress("unused")
     @GET("json/url/{uuid}")
     suspend fun logStationClick(@Path("uuid") uuid: String)
 

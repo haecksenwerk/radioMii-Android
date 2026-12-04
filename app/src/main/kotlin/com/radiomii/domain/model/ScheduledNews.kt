@@ -13,5 +13,5 @@ data class ScheduledNews(
     val durationMinutes: Int = 5,  // 0 = play until manually stopped
     val showSkipButton: Boolean = false,
 ) {
-    val intervalEnum: NewsInterval get() = NewsInterval.valueOf(interval)
+    val intervalEnum: NewsInterval get() = enumOrDefault(interval, NewsInterval.HOURLY)
 }

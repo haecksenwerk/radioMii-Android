@@ -2,8 +2,6 @@ package com.radiomii.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.radiomii.data.player.SleepTimerManager
-import com.radiomii.data.player.ScheduledNewsManager
 import com.radiomii.data.player.PlayerController
 import com.radiomii.data.prefs.SettingsDataStore
 import com.radiomii.data.repository.FavoritesRepository
@@ -32,9 +30,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AppViewModel @Inject constructor(
     private val playerController: PlayerController,
-    private val sleepTimerManager: SleepTimerManager,
     private val settingsDataStore: SettingsDataStore,
-    private val scheduledNewsManager: ScheduledNewsManager,
     private val favoritesRepository: FavoritesRepository,
     private val stationRepository: StationRepository,
     private val networkMonitor: NetworkMonitor,
@@ -79,13 +75,13 @@ class AppViewModel @Inject constructor(
     )
 
 
-    val sleepTimer: StateFlow<SleepTimerState> = sleepTimerManager.state.stateIn(
+    val sleepTimer: StateFlow<SleepTimerState> = playerController.sleepTimer.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = SleepTimerState(),
     )
 
-    val isPlayingNews: StateFlow<Boolean> = scheduledNewsManager.isPlayingNews.stateIn(
+    val isPlayingNews: StateFlow<Boolean> = playerController.isPlayingNews.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = false,
@@ -117,7 +113,6 @@ class AppViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            sleepTimerManager.restoreSelectedMinutes()
             // Restore last active station without auto-playing
             val savedStation = settingsDataStore.activeStationFlow.first()
             if (playerController.activeStation.value == null && savedStation != null) {
@@ -126,18 +121,11 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    fun play(station: Station) {
-        scheduledNewsManager.cancelNewsMode()
-        playerController.playStation(station)
-    }
-    fun togglePlayPause() {
-        // Cancel news mode first so the returnJob is stopped before the player halts.
-        scheduledNewsManager.cancelNewsMode()
-        playerController.togglePlayPause()
-    }
-    fun skipCurrentNews() = scheduledNewsManager.skipCurrentNews()
-    fun startSleepTimer(minutes: Int, cancelOnStop: Boolean = false) = sleepTimerManager.start(minutes, cancelOnStop)
-    fun resetSleepTimer() = sleepTimerManager.reset()
+    fun play(station: Station) = playerController.playStation(station)
+    fun togglePlayPause() = playerController.togglePlayPause()
+    fun skipCurrentNews() = playerController.skipCurrentNews()
+    fun startSleepTimer(minutes: Int, cancelOnStop: Boolean = false) = playerController.startSleepTimer(minutes, cancelOnStop)
+    fun resetSleepTimer() = playerController.resetSleepTimer()
     fun setScheduledNews(news: ScheduledNews) = viewModelScope.launch { settingsDataStore.setScheduledNews(news) }
     fun setCompactRow(compact: Boolean) = viewModelScope.launch { settingsDataStore.setCompactRow(compact) }
     fun setShowFilterBar(show: Boolean) = viewModelScope.launch { settingsDataStore.setShowFilterBar(show) }

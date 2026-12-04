@@ -3,11 +3,9 @@ package com.radiomii.ui.screens.nowplaying
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.radiomii.data.remote.FaviconFetcherService
-import com.radiomii.data.player.ScheduledNewsManager
 import com.radiomii.data.player.PlayerController
 import com.radiomii.data.repository.FavoritesRepository
 import com.radiomii.data.repository.StationRepository
-import com.radiomii.data.player.SleepTimerManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,20 +41,18 @@ sealed class IconSearchState {
 @HiltViewModel
 class NowPlayingViewModel @Inject constructor(
     private val playerController: PlayerController,
-    private val sleepTimerManager: SleepTimerManager,
     private val favoritesRepository: FavoritesRepository,
     private val stationRepository: StationRepository,
     private val faviconFetcherService: FaviconFetcherService,
-    private val scheduledNewsManager: ScheduledNewsManager,
 ) : ViewModel() {
 
     val activeStation = playerController.activeStation
     val isPlaying = playerController.showsStop
     val isLoading = playerController.isLoading
     val metadata = playerController.metadata
-    val sleepTimer = sleepTimerManager.state
+    val sleepTimer = playerController.sleepTimer
 
-    val isPlayingNews = scheduledNewsManager.isPlayingNews
+    val isPlayingNews = playerController.isPlayingNews
 
     val favorites = favoritesRepository.favoritesFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -67,7 +63,7 @@ class NowPlayingViewModel @Inject constructor(
     private val _iconSearchState = MutableStateFlow<IconSearchState>(IconSearchState.Idle)
     val iconSearchState: StateFlow<IconSearchState> = _iconSearchState.asStateFlow()
 
-    fun skipCurrentNews() = scheduledNewsManager.skipCurrentNews()
+    fun skipCurrentNews() = playerController.skipCurrentNews()
 
     fun toggleFavorite() {
         val station = activeStation.value ?: return
@@ -95,7 +91,7 @@ class NowPlayingViewModel @Inject constructor(
     }
 
     fun resetSleepTimer() {
-        sleepTimerManager.reset()
+        playerController.resetSleepTimer()
     }
 
     /** Searches for icon candidates for the given homepage URL. */

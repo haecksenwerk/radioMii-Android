@@ -1,5 +1,6 @@
 package com.radiomii.data.repository
 
+import com.radiomii.data.remote.FailoverInterceptor
 import com.radiomii.data.remote.RadioBrowserService
 import com.radiomii.data.remote.ServerDiscovery
 import com.radiomii.data.remote.dto.toDomain
@@ -22,13 +23,26 @@ private const val PAGE_SIZE = 50
 
 @Singleton
 class StationRepository @Inject constructor(
-    private val serverDiscovery: ServerDiscovery,
-    private val okHttpClient: OkHttpClient,
-    private val json: Json,
+    serverDiscovery: ServerDiscovery,
+    okHttpClient: OkHttpClient,
+    json: Json,
 ) {
 
-    private var service: RadioBrowserService? = null
-    private var serviceBaseUrl: String = ""
+    // The host of the base URL is a placeholder: FailoverInterceptor picks the actual server.
+    private val service: RadioBrowserService = Retrofit.Builder()
+        .baseUrl("https://all.api.radio-browser.info/")
+        .client(
+            okHttpClient.newBuilder()
+                .addInterceptor(FailoverInterceptor(serverDiscovery))
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .build()
+        )
+        .addConverterFactory(
+            json.asConverterFactory("application/json; charset=UTF8".toMediaType())
+        )
+        .build()
+        .create(RadioBrowserService::class.java)
 
     private var initialCache: Pair<SearchRequestKey, List<Station>>? = null
 
@@ -36,27 +50,6 @@ class StationRepository @Inject constructor(
         val searchTerm: String,
         val options: SearchOptions
     )
-
-    private suspend fun getService(): RadioBrowserService {
-        val baseUrl = serverDiscovery.getBaseUrl()
-        if (service == null || baseUrl != serviceBaseUrl) {
-            serviceBaseUrl = baseUrl
-            service = Retrofit.Builder()
-                .baseUrl(baseUrl)
-                .client(
-                    okHttpClient.newBuilder()
-                        .connectTimeout(10, TimeUnit.SECONDS)
-                        .readTimeout(15, TimeUnit.SECONDS)
-                        .build()
-                )
-                .addConverterFactory(
-                    json.asConverterFactory("application/json; charset=UTF8".toMediaType())
-                )
-                .build()
-                .create(RadioBrowserService::class.java)
-        }
-        return checkNotNull(service)
-    }
 
     suspend fun searchStations(
         offset: Int,
@@ -72,7 +65,6 @@ class StationRepository @Inject constructor(
             }
         }
 
-        val svc = getService()
         val term = searchTerm.trim().lowercase()
         val name = if (options.searchMode == SearchMode.NAME && term.isNotEmpty()) term else null
         val tag = if (options.searchMode == SearchMode.TAG && term.isNotEmpty()) term else null
@@ -81,7 +73,7 @@ class StationRepository @Inject constructor(
             options.isHttpsOnly -> "true"
             else -> null
         }
-        val result = svc.searchStations(
+        val result = service.searchStations(
             name = name,
             tag = tag,
             countrycode = countryCode,
@@ -103,7 +95,7 @@ class StationRepository @Inject constructor(
 
 
     suspend fun getCountries(): List<Country> = withContext(Dispatchers.IO) {
-        getService().getCountries()
+        service.getCountries()
             .filter { it.name.isNotBlank() }
             .map { it.toDomain() }
             .sortedBy { it.name }
@@ -112,6 +104,13 @@ class StationRepository @Inject constructor(
 
     suspend fun vote(uuid: String): Result<com.radiomii.data.remote.dto.VoteResultDto> =
         withContext(Dispatchers.IO) {
-            runCatching { getService().voteForStation(uuid) }
+            runCatching { service.voteForStation(uuid) }
         }
+
+    // Counts a click for the station. Best effort: playback doesn't depend on it.
+    suspend fun reportClick(uuid: String) {
+        withContext(Dispatchers.IO) {
+            runCatching { service.logStationClick(uuid) }
+        }
+    }
 }

@@ -266,8 +266,10 @@ class FavoritesDataStore @Inject constructor(
             // Filter assignments are only taken over for newly added stations; existing ones keep theirs.
             val mergedMap = current.filterMap.toMutableMap()
             for (station in newStations) {
+                // Use the spelling of the merged filter list: filtering is case-sensitive.
                 val assigned = data.filterMap[station.stationuuid]
-                    ?.filter { name -> mergedFilters.any { it.equals(name, ignoreCase = true) } }
+                    ?.mapNotNull { name -> mergedFilters.firstOrNull { it.equals(name, ignoreCase = true) } }
+                    ?.distinct()
                     ?.takeIf { it.isNotEmpty() }
                     ?: continue
                 mergedMap[station.stationuuid] = assigned
