@@ -22,7 +22,6 @@ private object Keys {
     val LANGUAGE = stringPreferencesKey("language")
     val COMPACT_ROW = booleanPreferencesKey("compact_row")
     val BACKGROUND_PLAYBACK = booleanPreferencesKey("background_playback")
-    val RESUME_AFTER_CALL = booleanPreferencesKey("resume_after_call")
     val FIND_ON_PROVIDER = stringPreferencesKey("find_on_provider")
     val SHOW_FIND_ON_BUTTON = booleanPreferencesKey("show_find_on_button")
     val SHOW_FILTER_BAR = booleanPreferencesKey("show_filter_bar")
@@ -99,7 +98,6 @@ class SettingsDataStore @Inject constructor(
             trueBlack = prefs[Keys.TRUE_BLACK] ?: false,
             compactRow = prefs[Keys.COMPACT_ROW] ?: false,
             backgroundPlayback = prefs[Keys.BACKGROUND_PLAYBACK] ?: false,
-            resumeAfterCall = prefs[Keys.RESUME_AFTER_CALL] ?: false,
             findOnProvider = MusicProvider.valueOf(prefs[Keys.FIND_ON_PROVIDER] ?: MusicProvider.SPOTIFY.name),
             showFindOnButton = prefs[Keys.SHOW_FIND_ON_BUTTON] ?: false,
             showFilterBar = prefs[Keys.SHOW_FILTER_BAR] ?: true,
@@ -145,7 +143,6 @@ class SettingsDataStore @Inject constructor(
     }
     suspend fun setCompactRow(compact: Boolean) = context.dataStore.edit { it[Keys.COMPACT_ROW] = compact }
     suspend fun setBackgroundPlayback(enabled: Boolean) = context.dataStore.edit { it[Keys.BACKGROUND_PLAYBACK] = enabled }
-    suspend fun setResumeAfterCall(enabled: Boolean) = context.dataStore.edit { it[Keys.RESUME_AFTER_CALL] = enabled }
     suspend fun setFindOnProvider(provider: MusicProvider) = context.dataStore.edit { it[Keys.FIND_ON_PROVIDER] = provider.name }
     suspend fun setShowFindOnButton(show: Boolean) = context.dataStore.edit { it[Keys.SHOW_FIND_ON_BUTTON] = show }
     suspend fun setShowFilterBar(show: Boolean) = context.dataStore.edit { it[Keys.SHOW_FILTER_BAR] = show }

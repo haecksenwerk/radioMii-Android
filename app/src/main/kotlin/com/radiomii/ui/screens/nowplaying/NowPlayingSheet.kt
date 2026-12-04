@@ -70,6 +70,12 @@ fun NowPlayingSheet(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val linkError = stringResource(R.string.link_open_error)
+    val openLink: (String) -> Unit = { url ->
+        if (!openInBrowser(context, url)) {
+            scope.launch { snackbarHostState.showSnackbar(linkError) }
+        }
+    }
     val voteSuccessMsg = stringResource(R.string.overlay_vote_success)
     val voteAlreadyMsg = stringResource(R.string.overlay_vote_already)
     val voteErrorMsg = stringResource(R.string.overlay_vote_error)
@@ -177,7 +183,7 @@ fun NowPlayingSheet(
                                         MusicProvider.YOUTUBE ->
                                             "https://music.youtube.com/search?q=$query".toUri()
                                     }
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                    openLink(uri.toString())
                                 }) {
                                     Icon(
                                         imageVector = when (settings.findOnProvider) {
@@ -259,8 +265,7 @@ fun NowPlayingSheet(
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.overlay_open_homepage)) },
                                             onClick = {
-                                                val intent = Intent(Intent.ACTION_VIEW, station?.homepage.orEmpty().toUri())
-                                                context.startActivity(intent)
+                                                openLink(station?.homepage.orEmpty())
                                                 menuExpanded = false
                                             },
                                             leadingIcon = { Icon(Icons.Default.OpenInBrowser, null) },
@@ -460,7 +465,10 @@ fun NowPlayingSheet(
             NewsScheduleDialog(
                 scheduledNews = newsForStation,
                 onSave = { news ->
-                    appViewModel.setScheduledNews(news)
+                    // There is only one schedule: "off" for this station must not overwrite another's.
+                    if (news.enabled || settings.scheduledNews.stationId == news.stationId) {
+                        appViewModel.setScheduledNews(news)
+                    }
                     showNewsDialog.value = false
                 },
                 onDismiss = {

@@ -97,8 +97,6 @@
     <string name="settings_playback_title">Playback</string>
     <string name="settings_playback_background">Background playback</string>
     <string name="settings_playback_background_desc">Playback continues when app is closed</string>
-    <string name="settings_playback_resume_call">Resume after call</string>
-    <string name="settings_playback_resume_call_desc">Resume playback after a phone call ends</string>
 
     <!-- Settings – Find In -->
     <string name="settings_find_in_title">Open in…</string>
@@ -224,4 +222,5 @@
     <string name="dialog_import_favorites_confirm">Replace</string>
     <string name="dialog_favorites_corrupted_title">Favorites damaged</string>
     <string name="dialog_favorites_corrupted_message">The favorites file could not be read. A copy was kept in the app storage and the list was reset. You can restore a backup in the settings.</string>
+    <string name="link_open_error">Could not open the link</string>
 </resources>

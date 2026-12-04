@@ -22,7 +22,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -61,7 +60,7 @@ class AppViewModel @Inject constructor(
         initialValue = null,
     )
 
-    val isPlaying: StateFlow<Boolean> = playerController.isPlaying.stateIn(
+    val isPlaying: StateFlow<Boolean> = playerController.showsStop.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = false,
@@ -123,32 +122,6 @@ class AppViewModel @Inject constructor(
             val savedStation = settingsDataStore.activeStationFlow.first()
             if (playerController.activeStation.value == null && savedStation != null) {
                 playerController.restoreStation(savedStation)
-            }
-        }
-
-        // Wire ScheduledNewsManager: react to settings + favorites changes
-        viewModelScope.launch {
-            combine(
-                settingsDataStore.settingsFlow,
-                favoritesRepository.favoritesFlow,
-            ) { settings, favorites ->
-                val news = settings.scheduledNews
-                val newsStation = favorites.firstOrNull { it.stationuuid == news.stationId }
-                scheduledNewsManager.onSettingsChanged(news, newsStation)
-            }.collect {}
-        }
-
-        // Handle pending station switches triggered by the scheduler
-        viewModelScope.launch {
-            scheduledNewsManager.pendingSwitch.collect { stationId ->
-                if (stationId != null) {
-                    val station = favoritesRepository.favoritesFlow.first()
-                        .firstOrNull { it.stationuuid == stationId }
-                    if (station != null) {
-                        playerController.playStation(station)
-                    }
-                    scheduledNewsManager.clearPendingSwitch()
-                }
             }
         }
     }

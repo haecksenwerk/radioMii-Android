@@ -1,5 +1,6 @@
 package com.radiomii.ui.screens.search
 
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.radiomii.data.repository.FavoritesRepository
@@ -65,42 +66,56 @@ class SearchViewModel @Inject constructor(
         currentOptions = options
         currentOffset = 0
         _results.value = emptyList()
+        _moreAvailable.value = false
         _searchVersion.value++
-        loadPage()
+        loadPage(offset = 0)
     }
 
+    // True if results for these options are already there, e.g. after a configuration change.
+    fun hasResultsFor(options: SearchOptions): Boolean =
+        options == currentOptions && _results.value.isNotEmpty()
+
     fun loadMore() {
+        // After a failure only retryLoadMore() continues, to avoid hammering the server.
+        if (_error.value != null) return
+        loadNextPage()
+    }
+
+    fun retryLoadMore() = loadNextPage()
+
+    private fun loadNextPage() {
         if (!networkMonitor.isConnected()) {
             globalErrorManager.emitError(GlobalError.NO_INTERNET)
             return
         }
 
         if (_isLoading.value || !_moreAvailable.value) return
-        currentOffset += PAGE_SIZE
-        loadPage()
+        loadPage(offset = currentOffset + PAGE_SIZE)
     }
 
-    private fun loadPage() {
+    private fun loadPage(offset: Int) {
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
-            runCatching {
-                stationRepository.searchStations(
-                    offset = currentOffset,
+            try {
+                val stations = stationRepository.searchStations(
+                    offset = offset,
                     searchTerm = currentQuery,
                     options = currentOptions,
                 )
-            }.fold(
-                onSuccess = { stations ->
-                    _results.value = if (currentOffset == 0) stations else _results.value + stations
-                    _moreAvailable.value = stations.size == PAGE_SIZE
-                },
-                onFailure = { e ->
-                    _error.value = e.message
-                    _moreAvailable.value = false
-                },
-            )
+                // Pages can overlap if the server order changes; the list needs unique keys.
+                val combined = if (offset == 0) stations else _results.value + stations
+                _results.value = combined.distinctBy { it.stationuuid }
+                _moreAvailable.value = stations.size == PAGE_SIZE
+                // Only advance on success, so that a failed page is requested again.
+                currentOffset = offset
+            } catch (e: CancellationException) {
+                // A newer search took over; it owns the state now.
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.message ?: e.javaClass.simpleName
+            }
             _isLoading.value = false
         }
     }

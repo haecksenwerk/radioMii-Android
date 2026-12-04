@@ -1,5 +1,6 @@
 package com.radiomii.ui.screens.favorites
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -67,7 +68,7 @@ fun FavoritesScreen(
     }
     // Immediate toggle OR persisted setting shows the filter bar.
     val effectiveShowFilterBar = remember(showFilterBar, settings.showFilterBar) { showFilterBar || settings.showFilterBar }
-    var activeFilterIndex by remember { mutableIntStateOf(-1) }
+    var activeFilterIndex by rememberSaveable { mutableIntStateOf(-1) }
     // Use explicit MutableState for these dialog/show flags so writes are observable
     val showDeleteFilterDialog = remember { mutableStateOf<String?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }

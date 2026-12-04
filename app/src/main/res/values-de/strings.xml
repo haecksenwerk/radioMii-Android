@@ -97,8 +97,6 @@
     <string name="settings_playback_title">Wiedergabe</string>
     <string name="settings_playback_background">Hintergrundwiedergabe</string>
     <string name="settings_playback_background_desc">Wiedergabe bei geschlossener App fortsetzen</string>
-    <string name="settings_playback_resume_call">Nach Anruf fortsetzen</string>
-    <string name="settings_playback_resume_call_desc">Wiedergabe nach Telefonat fortsetzen</string>
 
     <!-- Settings – Find In -->
     <string name="settings_find_in_title">Öffnen in…</string>
@@ -224,4 +222,5 @@
     <string name="dialog_import_favorites_confirm">Ersetzen</string>
     <string name="dialog_favorites_corrupted_title">Favoriten beschädigt</string>
     <string name="dialog_favorites_corrupted_message">Die Favoritendatei konnte nicht gelesen werden. Eine Kopie wurde im App-Speicher aufbewahrt und die Liste zurückgesetzt. In den Einstellungen kannst du ein Backup laden.</string>
+    <string name="link_open_error">Der Link konnte nicht geöffnet werden</string>
 </resources>

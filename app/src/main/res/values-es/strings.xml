@@ -97,8 +97,6 @@
     <string name="settings_playback_title">Reproducción</string>
     <string name="settings_playback_background">Reproducción en segundo plano</string>
     <string name="settings_playback_background_desc">La reproducción continúa al cerrar la aplicación</string>
-    <string name="settings_playback_resume_call">Reanudar tras una llamada</string>
-    <string name="settings_playback_resume_call_desc">Reanudar la reproducción cuando termine una llamada telefónica</string>
 
     <!-- Settings – Find In -->
     <string name="settings_find_in_title">Abrir en…</string>
@@ -224,4 +222,5 @@
     <string name="dialog_import_favorites_confirm">Reemplazar</string>
     <string name="dialog_favorites_corrupted_title">Favoritos dañados</string>
     <string name="dialog_favorites_corrupted_message">No se pudo leer el archivo de favoritos. Se ha guardado una copia en el almacenamiento de la app y se ha restablecido la lista. Puedes cargar una copia de seguridad en los ajustes.</string>
+    <string name="link_open_error">No se pudo abrir el enlace</string>
 </resources>

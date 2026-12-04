@@ -27,10 +27,10 @@ class SleepTimerManager @Inject constructor(
     val state: StateFlow<SleepTimerState> = _state.asStateFlow()
 
     init {
-        // Auto-cancel timer when playback stops (if cancelOnStop is enabled)
+        // Auto-cancel timer when playback is interrupted (if cancelOnStop is enabled)
         scope.launch {
-            playerController.isPlaying.collect { isPlaying ->
-                if (!isPlaying && _state.value.isActive && _state.value.cancelOnStop) {
+            playerController.interruptions.collect {
+                if (_state.value.isActive && _state.value.cancelOnStop) {
                     reset()
                 }
             }

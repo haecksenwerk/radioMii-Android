@@ -11,7 +11,6 @@ data class AppSettings(
     val trueBlack: Boolean = false,
     val compactRow: Boolean = false,
     val backgroundPlayback: Boolean = false,
-    val resumeAfterCall: Boolean = false,
     val findOnProvider: MusicProvider = MusicProvider.SPOTIFY,
     val showFindOnButton: Boolean = true,
     val showFilterBar: Boolean = true,

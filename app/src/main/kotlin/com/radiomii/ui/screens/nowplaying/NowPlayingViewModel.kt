@@ -51,7 +51,7 @@ class NowPlayingViewModel @Inject constructor(
 ) : ViewModel() {
 
     val activeStation = playerController.activeStation
-    val isPlaying = playerController.isPlaying
+    val isPlaying = playerController.showsStop
     val isLoading = playerController.isLoading
     val metadata = playerController.metadata
     val sleepTimer = sleepTimerManager.state

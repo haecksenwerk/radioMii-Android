@@ -1,5 +1,6 @@
 package com.radiomii.ui.screens.search
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -66,7 +67,7 @@ fun SearchScreen(
     val error by viewModel.error.collectAsStateWithLifecycle()
     val settings by appViewModel.settings.collectAsStateWithLifecycle()
 
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     // Derived from persisted settings; changes go through appViewModel.setSearchOptions().
     val searchMode = settings.searchOptions.searchMode
 
@@ -116,7 +117,9 @@ fun SearchScreen(
         val settingsChangedBeyondMode =
             lastSearchedOptions.copy(searchMode = searchMode) != settings.searchOptions
 
-        if (!searchInitialized || effectiveTerm.isNotEmpty() || settingsChangedBeyondMode) {
+        // After a rotation or tab switch the ViewModel still has the results: don't replace them.
+        val restored = !searchInitialized && viewModel.hasResultsFor(settings.searchOptions)
+        if (!restored && (!searchInitialized || effectiveTerm.isNotEmpty() || settingsChangedBeyondMode)) {
             viewModel.search(effectiveTerm, settings.searchOptions)
         }
         lastSearchedOptions = settings.searchOptions
@@ -333,6 +336,19 @@ fun SearchScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                }
+                            }
+                        } else if (error != null && moreAvailable) {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    OutlinedButton(onClick = viewModel::retryLoadMore) {
+                                        Text(stringResource(R.string.common_retry))
+                                    }
                                 }
                             }
                         }

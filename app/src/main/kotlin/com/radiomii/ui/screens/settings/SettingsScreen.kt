@@ -683,19 +683,6 @@ fun SettingsScreen(
                             )
                         },
                     )
-                    SwitchRow(
-                        title = stringResource(R.string.settings_playback_resume_call),
-                        subtitle = stringResource(R.string.settings_playback_resume_call_desc),
-                        checked = settings.resumeAfterCall,
-                        onCheckedChange = { viewModel.setResumeAfterCall(it) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Phone,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                    )
                 }
             }
 

@@ -97,8 +97,6 @@
     <string name="settings_playback_title">Опции за възпроизвеждане</string>
     <string name="settings_playback_background">Фоново възпроизвеждане</string>
     <string name="settings_playback_background_desc">Възпроизвеждането продължава при затворено приложение</string>
-    <string name="settings_playback_resume_call">Продължи след разговор</string>
-    <string name="settings_playback_resume_call_desc">Продължи възпроизвеждането след телефонен разговор</string>
 
     <!-- Settings – Find In -->
     <string name="settings_find_in_title">Отвори в…</string>
@@ -224,4 +222,5 @@
     <string name="dialog_import_favorites_confirm">Замени</string>
     <string name="dialog_favorites_corrupted_title">Повредени любими</string>
     <string name="dialog_favorites_corrupted_message">Файлът с любимите не можа да бъде прочетен. Копие е запазено в паметта на приложението и списъкът е нулиран. Можете да заредите архив от настройките.</string>
+    <string name="link_open_error">Връзката не можа да бъде отворена</string>
 </resources>

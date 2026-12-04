@@ -1,5 +1,11 @@
 package com.radiomii.data.player
 
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import android.content.ComponentName
 import android.content.Context
 import androidx.core.net.toUri
@@ -50,6 +56,19 @@ class PlayerController @Inject constructor(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    // True while another app briefly holds audio focus, e.g. during a call.
+    private val _isSuppressed = MutableStateFlow(false)
+
+    // For the play/stop button: a suppressed player resumes by itself, so a tap stops it.
+    val showsStop: StateFlow<Boolean> = combine(_isPlaying, _isSuppressed) { playing, suppressed ->
+        playing || suppressed
+    }.stateIn(scope, SharingStarted.Eagerly, false)
+
+    // Emits when playback ends or is interrupted, or the user changes the station.
+    // Rebuffering, automatic retries and automatic station switches don't count.
+    private val _interruptions = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val interruptions: SharedFlow<Unit> = _interruptions.asSharedFlow()
+
     val metadata: StateFlow<IcyMetadata?> = icyMetadataHolder.metadata
 
 
@@ -82,13 +101,18 @@ class PlayerController @Inject constructor(
         controller = null
     }
 
-    fun playStation(station: Station) {
+    // automatic: switched by the app itself (scheduled news), not by the user.
+    fun playStation(station: Station, automatic: Boolean = false) {
         if (!networkMonitor.isConnected()) {
             globalErrorManager.emitError(GlobalError.NO_INTERNET)
             return
         }
 
         lastStation = station
+        val previousUuid = _activeStation.value?.stationuuid
+        if (!automatic && previousUuid != station.stationuuid && (_isPlaying.value || _isLoading.value)) {
+            _interruptions.tryEmit(Unit)
+        }
         retryJob?.cancel()
         retryJob = null
         retryCount = 0
@@ -153,6 +177,7 @@ class PlayerController @Inject constructor(
             icyMetadataHolder.clear()
             _isPlaying.value = false
             _isLoading.value = false
+            _interruptions.tryEmit(Unit)
         } else if (!networkMonitor.isConnected()) {
             globalErrorManager.emitError(GlobalError.NO_INTERNET)
         } else if (state == Player.STATE_IDLE || state == Player.STATE_ENDED || ctrl.mediaItemCount == 0) {
@@ -182,6 +207,19 @@ class PlayerController @Inject constructor(
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             _isLoading.value = playbackState == Player.STATE_BUFFERING
+            if (playbackState == Player.STATE_ENDED) _interruptions.tryEmit(Unit)
+        }
+
+        override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+            if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
+                _interruptions.tryEmit(Unit)
+            }
+        }
+
+        override fun onEvents(player: Player, events: Player.Events) {
+            _isSuppressed.value = player.playWhenReady &&
+                    player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+                    (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_READY)
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -191,6 +229,7 @@ class PlayerController @Inject constructor(
             if (!playWhenReady) {
                 retryJob?.cancel()
                 retryJob = null
+                _interruptions.tryEmit(Unit)
             }
         }
 
@@ -206,6 +245,7 @@ class PlayerController @Inject constructor(
                         retryCount = 0
                         _isPlaying.value = false
                         globalErrorManager.emitError(GlobalError.NO_INTERNET)
+                        _interruptions.tryEmit(Unit)
                         return@launch
                     }
                 }
@@ -238,6 +278,7 @@ class PlayerController @Inject constructor(
                     retryCount = 0
                     _isPlaying.value = false
                     globalErrorManager.emitError(GlobalError.PLAYBACK_ERROR)
+                    _interruptions.tryEmit(Unit)
                 }
             }
         }

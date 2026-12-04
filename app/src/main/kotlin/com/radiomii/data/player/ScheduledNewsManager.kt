@@ -1,5 +1,7 @@
 package com.radiomii.data.player
 
+import com.radiomii.data.repository.FavoritesRepository
+import kotlinx.coroutines.flow.combine
 import com.radiomii.data.prefs.SettingsDataStore
 import com.radiomii.domain.model.NewsInterval
 import com.radiomii.domain.model.ScheduledNews
@@ -43,8 +45,9 @@ internal fun msUntilNextInterval(
 class ScheduledNewsManager @Inject constructor(
     private val playerController: PlayerController,
     private val settingsDataStore: SettingsDataStore,
+    private val favoritesRepository: FavoritesRepository,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val _isPlayingNews = MutableStateFlow(false)
     val isPlayingNews: StateFlow<Boolean> = _isPlayingNews.asStateFlow()
@@ -54,8 +57,20 @@ class ScheduledNewsManager @Inject constructor(
     private var scheduleJob: Job? = null
     private var returnJob: Job? = null
 
-    // Call when scheduled news settings change.
-    fun onSettingsChanged(news: ScheduledNews, newsStation: Station?) {
+    // Lives here rather than in a ViewModel, so it keeps working when the Activity is gone.
+    init {
+        scope.launch {
+            combine(
+                settingsDataStore.settingsFlow,
+                favoritesRepository.favoritesFlow,
+            ) { settings, favorites ->
+                val news = settings.scheduledNews
+                onSettingsChanged(news, favorites.firstOrNull { it.stationuuid == news.stationId })
+            }.collect {}
+        }
+    }
+
+    private fun onSettingsChanged(news: ScheduledNews, newsStation: Station?) {
         if (news.enabled && newsStation != null) {
             reschedule(news)
         } else {
@@ -123,9 +138,11 @@ class ScheduledNewsManager @Inject constructor(
         previousStation = current
         _isPlayingNews.value = true
 
-        // Pending switch decouples this manager from FavoritesRepository.
-        // AppViewModel observes it and does the actual playStation() call.
-        _pendingSwitch.value = news.stationId
+        scope.launch {
+            favoritesRepository.favoritesFlow.first()
+                .firstOrNull { it.stationuuid == news.stationId }
+                ?.let { playerController.playStation(it, automatic = true) }
+        }
 
         if (news.durationMinutes > 0) {
             returnJob?.cancel()
@@ -145,18 +162,7 @@ class ScheduledNewsManager @Inject constructor(
         val prev = previousStation
         previousStation = null
         if (prev != null && playerController.isPlaying.value) {
-            scope.launch(Dispatchers.Main) {
-                playerController.playStation(prev)
-            }
+            playerController.playStation(prev, automatic = true)
         }
-    }
-
-    // Used by AppViewModel to observe when a switch should be triggered
-    private val _pendingSwitch = MutableStateFlow<String?>(null)
-    val pendingSwitch: StateFlow<String?> = _pendingSwitch.asStateFlow()
-
-    // Clears the pending station-switch signal after it has been handled.
-    fun clearPendingSwitch() {
-        _pendingSwitch.value = null
     }
 }

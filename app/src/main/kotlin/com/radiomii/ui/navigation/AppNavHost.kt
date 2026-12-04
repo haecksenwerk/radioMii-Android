@@ -1,5 +1,6 @@
 package com.radiomii.ui.navigation
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -59,7 +60,7 @@ fun AppNavHost(appViewModel: AppViewModel) {
     val isPlayingNews by appViewModel.isPlayingNews.collectAsStateWithLifecycle()
     val settings by appViewModel.settings.collectAsStateWithLifecycle()
 
-    var showNowPlaying by remember { mutableStateOf(false) }
+    var showNowPlaying by rememberSaveable { mutableStateOf(false) }
 
     val showNowPlayingBar = activeStation != null &&
         currentDestination?.hasRoute(Screen.Settings::class) != true &&

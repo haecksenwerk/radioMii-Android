@@ -97,8 +97,6 @@
     <string name="settings_playback_title">Riproduzione</string>
     <string name="settings_playback_background">Riproduzione in background</string>
     <string name="settings_playback_background_desc">La riproduzione continua quando l\'app è chiusa</string>
-    <string name="settings_playback_resume_call">Riprendi dopo chiamata</string>
-    <string name="settings_playback_resume_call_desc">Riprendi la riproduzione al termine di una telefonata</string>
 
     <!-- Impostazioni – Apri in -->
     <string name="settings_find_in_title">Apri in…</string>
@@ -224,4 +222,5 @@
     <string name="dialog_import_favorites_confirm">Sostituisci</string>
     <string name="dialog_favorites_corrupted_title">Preferiti danneggiati</string>
     <string name="dialog_favorites_corrupted_message">Impossibile leggere il file dei preferiti. Una copia è stata conservata nella memoria dell’app e l’elenco è stato azzerato. Puoi caricare un backup nelle impostazioni.</string>
+    <string name="link_open_error">Impossibile aprire il link</string>
 </resources>
