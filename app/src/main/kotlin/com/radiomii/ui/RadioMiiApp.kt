@@ -54,6 +54,7 @@ fun RadioMiiApp() {
                                 GlobalError.SERVER_UNREACHABLE -> R.string.dialog_server_unreachable_title
                                 GlobalError.PLAYBACK_ERROR -> R.string.dialog_playback_error_title
                                 GlobalError.FAVORITES_CORRUPTED -> R.string.dialog_favorites_corrupted_title
+                                GlobalError.FAVORITES_LIMIT -> R.string.dialog_favorites_limit_title
                             }
                         )
                     )
@@ -66,6 +67,7 @@ fun RadioMiiApp() {
                                 GlobalError.SERVER_UNREACHABLE -> R.string.dialog_server_unreachable_message
                                 GlobalError.PLAYBACK_ERROR -> R.string.dialog_playback_error_message
                                 GlobalError.FAVORITES_CORRUPTED -> R.string.dialog_favorites_corrupted_message
+                                GlobalError.FAVORITES_LIMIT -> R.string.dialog_favorites_limit_message
                             }
                         )
                     )

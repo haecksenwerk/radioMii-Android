@@ -7,6 +7,8 @@ import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
+import okhttp3.logging.HttpLoggingInterceptor
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URL
@@ -17,6 +19,8 @@ import javax.inject.Singleton
 
 
 private const val MIN_ICON_SIZE = 32
+// Icon links sit in the <head>, so a longer page can safely be cut off.
+internal const val MAX_TEXT_BYTES = 1024L * 1024
 private const val USER_AGENT =
     "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
 
@@ -40,6 +44,17 @@ private object Priority {
 
 private data class IconCandidate(val url: String, val priority: Int, val size: Int)
 
+// Reads at most MAX_TEXT_BYTES. Returns null for audio and video: a "homepage" may in fact
+// be an endless stream.
+internal fun Response.readTextLimited(): String? {
+    val type = body.contentType()
+    if (type?.type == "audio" || type?.type == "video") return null
+    val source = body.source()
+    source.request(MAX_TEXT_BYTES)
+    val length = minOf(source.buffer.size, MAX_TEXT_BYTES)
+    return source.buffer.readString(length, type?.charset() ?: Charsets.UTF_8)
+}
+
 // Fetches ranked favicon/icon candidates from a station's homepage.
 // Returns up to maxResults validated image URLs, ordered by priority and size.
 @Singleton
@@ -51,7 +66,11 @@ class FaviconFetcherService @Inject constructor(
     private val client: OkHttpClient = baseOkHttpClient.newBuilder()
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(8, TimeUnit.SECONDS)
+        // The read timeout alone never ends a response that keeps sending data.
+        .callTimeout(15, TimeUnit.SECONDS)
         .followRedirects(true)
+        // Body logging would buffer the whole response and defeat the size limit.
+        .apply { interceptors().removeAll { it is HttpLoggingInterceptor } }
         .build()
 
     suspend fun fetchTopCandidates(
@@ -73,14 +92,14 @@ class FaviconFetcherService @Inject constructor(
                 .header("User-Agent", USER_AGENT)
                 .get()
                 .build()
-            val response = client.newCall(request).execute()
-            html = response.body.string()
-            // Update origin from effective URL after potential redirects
-            val effectiveUrl = response.request.url
-            origin = "${effectiveUrl.scheme}://${effectiveUrl.host}" +
-                if (effectiveUrl.port != -1 && !isDefaultPort(effectiveUrl.scheme, effectiveUrl.port))
-                    ":${effectiveUrl.port}" else ""
-            response.close()
+            client.newCall(request).execute().use { response ->
+                // Update origin from effective URL after potential redirects
+                val effectiveUrl = response.request.url
+                origin = "${effectiveUrl.scheme}://${effectiveUrl.host}" +
+                    if (effectiveUrl.port != -1 && !isDefaultPort(effectiveUrl.scheme, effectiveUrl.port))
+                        ":${effectiveUrl.port}" else ""
+                html = response.readTextLimited().orEmpty()
+            }
 
             candidates.addAll(extractIconCandidates(html, origin))
 
@@ -285,9 +304,8 @@ class FaviconFetcherService @Inject constructor(
                 .header("User-Agent", USER_AGENT)
                 .get()
                 .build()
-            val response = client.newCall(request).execute()
-            val body = response.body.string()
-            response.close()
+            val body = client.newCall(request).execute().use { it.readTextLimited() }
+                ?: return candidates
             val manifestOrigin = runCatching { getOrigin(manifestUrl) }.getOrNull()
                 ?: return candidates
             val manifest = JSONObject(body)
@@ -429,11 +447,13 @@ class FaviconFetcherService @Inject constructor(
                         .header("User-Agent", USER_AGENT)
                         .head()
                         .build()
-                    val response = client.newCall(request).execute()
-                    val ct = response.header("Content-Type") ?: ""
-                    val cl = response.header("Content-Length")?.toIntOrNull() ?: 0
-                    val code = response.code
-                    response.close()
+                    val (code, ct, cl) = client.newCall(request).execute().use { response ->
+                        Triple(
+                            response.code,
+                            response.header("Content-Type") ?: "",
+                            response.header("Content-Length")?.toIntOrNull() ?: 0,
+                        )
+                    }
                     if (code != 200) return@runCatching null
                     if (!ct.contains("image") && !ct.contains("svg")) return@runCatching null
                     if (minContentLength > 0 && cl <= minContentLength) return@runCatching null
@@ -470,10 +490,9 @@ class FaviconFetcherService @Inject constructor(
                 .header("User-Agent", USER_AGENT)
                 .head()
                 .build()
-            val response = client.newCall(request).execute()
-            val ct = response.header("Content-Type") ?: ""
-            val code = response.code
-            response.close()
+            val (code, ct) = client.newCall(request).execute().use { response ->
+                response.code to (response.header("Content-Type") ?: "")
+            }
             code in 200..399 && (ct.contains("image") || ct.contains("svg") || url.endsWith(".ico"))
         }.getOrDefault(false)
     }

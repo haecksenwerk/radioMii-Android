@@ -45,7 +45,7 @@
     <string name="favorites_no_filters">Няма създадени филтри. Създайте един в Настройките.</string>
     <string name="favorites_no_filters_snackbar">Няма филтри — създайте такъв в Настройките</string>
     <string name="favorites_delete_filter">Изтрий филтъра</string>
-    <string name="favorites_delete_filter_message">Изтриване на филтъра \"%1$s\"? Станциите ще да бъдат премахнати от любимите.</string>
+    <string name="favorites_delete_filter_message">Изтриване на филтъра \"%1$s\"? Станциите няма да бъдат премахнати от любимите.</string>
     <string name="favorites_reorder_filters">Пренареждане на филтри</string>
     <string name="favorites_hint_text">Използвай жестове за плъзгане наляво/надясно за редактиране/изтриване</string>
     <string name="favorites_saved">Любимите са запазени успешно</string>
@@ -223,4 +223,6 @@
     <string name="dialog_favorites_corrupted_title">Повредени любими</string>
     <string name="dialog_favorites_corrupted_message">Файлът с любимите не можа да бъде прочетен. Копие е запазено в паметта на приложението и списъкът е нулиран. Можете да заредите архив от настройките.</string>
     <string name="link_open_error">Връзката не можа да бъде отворена</string>
+    <string name="dialog_favorites_limit_title">Любимите са пълни</string>
+    <string name="dialog_favorites_limit_message">Станцията не беше добавена: достигнат е лимитът от 500 любими.</string>
 </resources>

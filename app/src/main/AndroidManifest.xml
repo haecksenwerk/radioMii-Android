@@ -12,10 +12,6 @@
         tools:ignore="ForegroundServicePermission" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- For Storage Access Framework (import/export favorites) -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
-
     <!-- For opening Spotify/YouTube -->
     <queries>
         <package android:name="com.spotify.music" />

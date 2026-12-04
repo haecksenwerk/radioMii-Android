@@ -223,4 +223,6 @@
     <string name="dialog_favorites_corrupted_title">Favorites damaged</string>
     <string name="dialog_favorites_corrupted_message">The favorites file could not be read. A copy was kept in the app storage and the list was reset. You can restore a backup in the settings.</string>
     <string name="link_open_error">Could not open the link</string>
+    <string name="dialog_favorites_limit_title">Favorites full</string>
+    <string name="dialog_favorites_limit_message">The station was not added: the limit of 500 favorites is reached.</string>
 </resources>

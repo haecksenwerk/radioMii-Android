@@ -3,6 +3,8 @@ package com.radiomii.data.repository
 import com.radiomii.data.prefs.FavoritesData
 import com.radiomii.data.prefs.FavoritesDataStore
 import com.radiomii.data.prefs.MergeResult
+import com.radiomii.domain.error.GlobalError
+import com.radiomii.domain.error.GlobalErrorManager
 import com.radiomii.domain.model.Station
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -11,6 +13,7 @@ import javax.inject.Singleton
 @Singleton
 class FavoritesRepository @Inject constructor(
     private val store: FavoritesDataStore,
+    private val globalErrorManager: GlobalErrorManager,
 ) {
     val favoritesFlow: Flow<List<Station>> = store.favoritesFlow
     val filtersFlow: Flow<List<String>> = store.filtersFlow
@@ -19,8 +22,10 @@ class FavoritesRepository @Inject constructor(
     /** Returns a single snapshot of all favorites data (for backup export). */
     suspend fun getSnapshot(): FavoritesData = store.getSnapshot()
 
-    // Returns false if the favorites limit is reached.
-    suspend fun addFavorite(station: Station): Boolean = store.addFavorite(station)
+    // Tells the user if the favorites limit is reached.
+    suspend fun addFavorite(station: Station) {
+        if (!store.addFavorite(station)) globalErrorManager.emitError(GlobalError.FAVORITES_LIMIT)
+    }
 
     suspend fun removeFavorite(uuid: String) = store.removeFavorite(uuid)
 

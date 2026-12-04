@@ -223,4 +223,6 @@
     <string name="dialog_favorites_corrupted_title">Favoritos dañados</string>
     <string name="dialog_favorites_corrupted_message">No se pudo leer el archivo de favoritos. Se ha guardado una copia en el almacenamiento de la app y se ha restablecido la lista. Puedes cargar una copia de seguridad en los ajustes.</string>
     <string name="link_open_error">No se pudo abrir el enlace</string>
+    <string name="dialog_favorites_limit_title">Favoritos completos</string>
+    <string name="dialog_favorites_limit_message">No se ha añadido la emisora: se ha alcanzado el límite de 500 favoritos.</string>
 </resources>

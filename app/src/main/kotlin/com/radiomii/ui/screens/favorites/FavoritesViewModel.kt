@@ -69,25 +69,15 @@ class FavoritesViewModel @Inject constructor(
     fun reorderFilters(reordered: List<String>) {
         viewModelScope.launch { favoritesRepository.reorderFilters(reordered) }
     }
-
-    // Returns stations for the given filter (-1 = all).
-    fun filteredFavorites(all: List<Station>, filterNames: List<String>, activeIndex: Int): List<Station> =
-        filterStationsByGroup(all, filterNames, activeIndex, stationFilterMap.value)
 }
 
-// Pure function extracted for testability. Maps activeIndex to a filter name,
-// then returns only those stations whose UUID appears in the filterMap under that name.
+// Pure function extracted for testability. Returns the stations assigned to the active filter,
+// or all stations if no filter is active (null).
 internal fun filterStationsByGroup(
     all: List<Station>,
-    filterNames: List<String>,
-    activeIndex: Int,
+    activeFilter: String?,
     filterMap: Map<String, List<String>>,
 ): List<Station> {
-    if (activeIndex < 0 || activeIndex >= filterNames.size) return all
-    val name = filterNames[activeIndex]
-    val uuids = filterMap.entries
-        .filter { (_, filters) -> name in filters }
-        .map { it.key }
-        .toSet()
-    return all.filter { it.stationuuid in uuids }
+    if (activeFilter == null) return all
+    return all.filter { filterMap[it.stationuuid]?.contains(activeFilter) == true }
 }

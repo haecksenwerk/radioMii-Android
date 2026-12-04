@@ -68,15 +68,16 @@ fun FavoritesScreen(
     }
     // Immediate toggle OR persisted setting shows the filter bar.
     val effectiveShowFilterBar = remember(showFilterBar, settings.showFilterBar) { showFilterBar || settings.showFilterBar }
-    var activeFilterIndex by rememberSaveable { mutableIntStateOf(-1) }
+    // Stored by name: an index would point to another group after deleting or reordering.
+    var selectedFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeFilter = selectedFilter?.takeIf { it in filterNames }
     // Use explicit MutableState for these dialog/show flags so writes are observable
-    val showDeleteFilterDialog = remember { mutableStateOf<String?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
     val showReorderFiltersDialog = remember { mutableStateOf(false) }
     val stationForAssignFilter = remember { mutableStateOf<Station?>(null) }
 
-    val displayedFavorites = remember(favorites, filterNames, activeFilterIndex) {
-        viewModel.filteredFavorites(favorites, filterNames, activeFilterIndex)
+    val displayedFavorites = remember(favorites, stationFilterMap, activeFilter) {
+        filterStationsByGroup(favorites, activeFilter, stationFilterMap)
     }
 
     var reorderList by remember(displayedFavorites) { mutableStateOf(displayedFavorites) }
@@ -85,7 +86,7 @@ fun FavoritesScreen(
     val viewListState = rememberLazyListState()
     val reorderState = rememberReorderableLazyListState(lazyListState) { from, to ->
         reorderList = reorderList.toMutableList().apply { add(to.index, removeAt(from.index)) }
-        if (activeFilterIndex >= 0) {
+        if (activeFilter != null) {
             // A filter group is active: reorderList is only a subset of all favorites.
             // Merge the reordered subset back into the full list so the other stations
             // are not lost when saving.
@@ -96,7 +97,7 @@ fun FavoritesScreen(
     }
 
     // Reset scroll on filter change to avoid stale positions causing visual glitches.
-    LaunchedEffect(activeFilterIndex) {
+    LaunchedEffect(activeFilter) {
         lazyListState.scrollToItem(0)
         viewListState.scrollToItem(0)
     }
@@ -219,8 +220,8 @@ fun FavoritesScreen(
             AnimatedVisibility(visible = effectiveShowFilterBar && filterNames.isNotEmpty()) {
                 FilterChipsRow(
                     filterNames = filterNames,
-                    activeFilterIndex = activeFilterIndex,
-                    onFilterSelected = { activeFilterIndex = it },
+                    activeFilterIndex = filterNames.indexOf(activeFilter),
+                    onFilterSelected = { selectedFilter = filterNames.getOrNull(it) },
                     onLongPress = { showReorderFiltersDialog.value = true },
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
@@ -367,24 +368,24 @@ fun FavoritesScreen(
                     }
                 } else {
                     // View mode: crossfade between filter views.
-                    // Each AnimatedContent slot computes its own list snapshot from targetIndex so
+                    // Each AnimatedContent slot computes its own list snapshot from targetFilter so
                     // the outgoing slot keeps the old filtered list (fade-out) while the incoming
                     // slot immediately shows the new filtered list (fade-in).
                     AnimatedContent(
-                        targetState = activeFilterIndex,
+                        targetState = activeFilter,
                         transitionSpec = {
                             fadeIn(animationSpec = tween(600)) togetherWith fadeOut(animationSpec = tween(600))
                         },
                         label = "filter_crossfade",
                         modifier = Modifier.fillMaxSize(),
-                    ) { targetIndex ->
-                        val slotList = remember(favorites, filterNames, targetIndex) {
-                            viewModel.filteredFavorites(favorites, filterNames, targetIndex)
+                    ) { targetFilter ->
+                        val slotList = remember(favorites, stationFilterMap, targetFilter) {
+                            filterStationsByGroup(favorites, targetFilter, stationFilterMap)
                         }
                         LazyColumn(
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
-                            state = if (targetIndex == activeFilterIndex) viewListState else rememberLazyListState(),
+                            state = if (targetFilter == activeFilter) viewListState else rememberLazyListState(),
                             modifier = Modifier.fillMaxSize(),
                         ) {
                             itemsIndexed(slotList, key = { _, s -> s.stationuuid }) { _, station ->
@@ -405,27 +406,6 @@ fun FavoritesScreen(
                 }
             }
         }
-    }
-
-    // Delete filter confirmation
-    showDeleteFilterDialog.value?.let { name ->
-        AlertDialog(
-            onDismissRequest = { showDeleteFilterDialog.value = null },
-            title = { Text(stringResource(R.string.favorites_delete_filter)) },
-            text = { Text(stringResource(R.string.favorites_delete_filter_message, name)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteFilter(name)
-                    if (activeFilterIndex >= filterNames.size - 1) activeFilterIndex = -1
-                    showDeleteFilterDialog.value = null
-                }) { Text(stringResource(R.string.common_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteFilterDialog.value = null }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            },
-        )
     }
 
     // Reorder filters dialog (triggered by long-press on filter chips)

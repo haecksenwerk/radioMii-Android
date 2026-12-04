@@ -19,6 +19,7 @@
   { "name": "Retrofit", "license": "Apache-2.0" },
   { "name": "OkHttp", "license": "Apache-2.0" },
   { "name": "Coil", "license": "Apache-2.0" },
+  { "name": "AndroidSVG", "license": "Apache-2.0" },
   { "name": "material-color-utilities", "license": "Apache-2.0" },
   { "name": "Material Icons", "license": "Apache-2.0" },
   { "name": "sh.calvin.reorderable", "license": "Apache-2.0" }

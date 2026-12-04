@@ -25,7 +25,9 @@ fun ReorderFiltersDialog(
     onDelete: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var reorderList by remember(filterNames) { mutableStateOf(filterNames) }
+    // Not keyed on filterNames: deleting a filter must not discard the unsaved order.
+    var reorderList by remember { mutableStateOf(filterNames) }
+    var filterToDelete by remember { mutableStateOf<String?>(null) }
     val lazyListState = rememberLazyListState()
     val reorderState = rememberReorderableLazyListState(lazyListState) { from, to ->
         reorderList = reorderList.toMutableList().apply { add(to.index, removeAt(from.index)) }
@@ -56,10 +58,7 @@ fun ReorderFiltersDialog(
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                             ) {
                                 IconButton(
-                                    onClick = {
-                                        onDelete(name)
-                                        reorderList = reorderList.toMutableList().apply { remove(name) }
-                                    },
+                                    onClick = { filterToDelete = name },
                                 ) {
                                     Icon(
                                         Icons.Default.Close,
@@ -93,4 +92,24 @@ fun ReorderFiltersDialog(
             }
         },
     )
+
+    filterToDelete?.let { name ->
+        AlertDialog(
+            onDismissRequest = { filterToDelete = null },
+            title = { Text(stringResource(R.string.favorites_delete_filter)) },
+            text = { Text(stringResource(R.string.favorites_delete_filter_message, name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDelete(name)
+                    reorderList = reorderList - name
+                    filterToDelete = null
+                }) { Text(stringResource(R.string.common_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { filterToDelete = null }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
 }

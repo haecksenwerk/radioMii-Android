@@ -9,6 +9,7 @@ import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import coil3.svg.SvgDecoder
 import coil3.util.DebugLogger
 import dagger.hilt.android.HiltAndroidApp
 import okhttp3.OkHttpClient
@@ -39,6 +40,7 @@ class RadioMiiApplication : Application(), SingletonImageLoader.Factory {
             .components {
                 // Share the app-wide OkHttpClient (connection pool, interceptors, timeouts).
                 add(OkHttpNetworkFetcherFactory(callFactory = { okHttpClient }))
+                add(SvgDecoder.Factory())
             }
             .crossfade(true)
             .apply {

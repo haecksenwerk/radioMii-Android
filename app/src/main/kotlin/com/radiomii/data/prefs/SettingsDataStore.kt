@@ -99,7 +99,7 @@ class SettingsDataStore @Inject constructor(
             compactRow = prefs[Keys.COMPACT_ROW] ?: false,
             backgroundPlayback = prefs[Keys.BACKGROUND_PLAYBACK] ?: false,
             findOnProvider = MusicProvider.valueOf(prefs[Keys.FIND_ON_PROVIDER] ?: MusicProvider.SPOTIFY.name),
-            showFindOnButton = prefs[Keys.SHOW_FIND_ON_BUTTON] ?: false,
+            showFindOnButton = prefs[Keys.SHOW_FIND_ON_BUTTON] ?: AppSettings().showFindOnButton,
             showFilterBar = prefs[Keys.SHOW_FILTER_BAR] ?: true,
             highlightUnassigned = prefs[Keys.HIGHLIGHT_UNASSIGNED] ?: false,
             searchHintShown = prefs[Keys.SEARCH_HINT_SHOWN] ?: false,

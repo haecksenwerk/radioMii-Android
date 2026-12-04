@@ -12,7 +12,7 @@ data class AppSettings(
     val compactRow: Boolean = false,
     val backgroundPlayback: Boolean = false,
     val findOnProvider: MusicProvider = MusicProvider.SPOTIFY,
-    val showFindOnButton: Boolean = true,
+    val showFindOnButton: Boolean = false,
     val showFilterBar: Boolean = true,
     val highlightUnassigned: Boolean = false,
     val searchHintShown: Boolean = false,

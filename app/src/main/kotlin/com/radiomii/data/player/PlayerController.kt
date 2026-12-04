@@ -74,6 +74,8 @@ class PlayerController @Inject constructor(
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
+    // Requested before the controller was connected; started as soon as it is.
+    private var pendingMediaItem: MediaItem? = null
 
     private var retryCount = 0
     private val maxRetries = 5
@@ -91,6 +93,8 @@ class PlayerController @Inject constructor(
         controllerFuture?.addListener({
             controller = controllerFuture?.get()
             controller?.addListener(playerListener)
+            pendingMediaItem?.let { startPlayback(it) }
+            pendingMediaItem = null
         }, ContextCompat.getMainExecutor(context))
     }
 
@@ -99,6 +103,7 @@ class PlayerController @Inject constructor(
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
         controller = null
+        pendingMediaItem = null
     }
 
     // automatic: switched by the app itself (scheduled news), not by the user.
@@ -136,6 +141,10 @@ class PlayerController @Inject constructor(
             )
             .build()
 
+        if (controller == null) pendingMediaItem = mediaItem else startPlayback(mediaItem)
+    }
+
+    private fun startPlayback(mediaItem: MediaItem) {
         controller?.let {
             it.setMediaItem(mediaItem)
             it.prepare()
@@ -160,7 +169,11 @@ class PlayerController @Inject constructor(
     }
 
     fun togglePlayPause() {
-        val ctrl = controller ?: return
+        val ctrl = controller ?: run {
+            // Not connected yet: playStation() queues the station.
+            _activeStation.value?.let { playStation(it) }
+            return
+        }
         val state = ctrl.playbackState
         // Not isPlaying: that is false while buffering, which must be cancellable too.
         // playWhenReady alone isn't enough, as it stays true after stop() and errors.
@@ -190,6 +203,7 @@ class PlayerController @Inject constructor(
     }
 
     fun stop() {
+        pendingMediaItem = null
         retryJob?.cancel()
         retryJob = null
         controller?.stop()

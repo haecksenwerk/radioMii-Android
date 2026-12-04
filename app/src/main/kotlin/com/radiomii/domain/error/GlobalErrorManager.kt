@@ -8,6 +8,7 @@ enum class GlobalError {
     SERVER_UNREACHABLE,
     PLAYBACK_ERROR,
     FAVORITES_CORRUPTED,
+    FAVORITES_LIMIT,
 }
 @Singleton
 class GlobalErrorManager @Inject constructor() {

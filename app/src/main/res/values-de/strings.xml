@@ -223,4 +223,6 @@
     <string name="dialog_favorites_corrupted_title">Favoriten beschädigt</string>
     <string name="dialog_favorites_corrupted_message">Die Favoritendatei konnte nicht gelesen werden. Eine Kopie wurde im App-Speicher aufbewahrt und die Liste zurückgesetzt. In den Einstellungen kannst du ein Backup laden.</string>
     <string name="link_open_error">Der Link konnte nicht geöffnet werden</string>
+    <string name="dialog_favorites_limit_title">Favoriten voll</string>
+    <string name="dialog_favorites_limit_message">Der Sender wurde nicht hinzugefügt: Das Limit von 500 Favoriten ist erreicht.</string>
 </resources>
