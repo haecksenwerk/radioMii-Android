@@ -218,4 +218,10 @@
     <string name="dialog_no_internet_message">Bitte prüfe deine WLAN- oder mobile Datenverbindung und versuche es erneut.</string>
     <string name="dialog_server_unreachable_title">Server nicht erreichbar</string>
     <string name="dialog_server_unreachable_message">Die radio-browser-Server antworten derzeit nicht. Du kannst trotzdem deine Favoriten abspielen.</string>
+    <string name="dialog_import_favorites_title">Favoriten ersetzen?</string>
+    <string name="dialog_import_favorites_message">Sender im Backup: %1$d\nAktuelle Favoriten: %2$d\n\nDeine Favoriten und Filter werden ersetzt.</string>
+    <string name="dialog_import_favorites_dropped">Übersprungene Einträge (ungültig, doppelt oder über dem Limit): %1$d</string>
+    <string name="dialog_import_favorites_confirm">Ersetzen</string>
+    <string name="dialog_favorites_corrupted_title">Favoriten beschädigt</string>
+    <string name="dialog_favorites_corrupted_message">Die Favoritendatei konnte nicht gelesen werden. Eine Kopie wurde im App-Speicher aufbewahrt und die Liste zurückgesetzt. In den Einstellungen kannst du ein Backup laden.</string>
 </resources>

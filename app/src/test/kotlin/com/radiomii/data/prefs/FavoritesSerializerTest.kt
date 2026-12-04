@@ -1,5 +1,6 @@
 package com.radiomii.data.prefs
 
+import androidx.datastore.core.CorruptionException
 import com.radiomii.domain.model.Station
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -8,7 +9,7 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
-// Unit tests for FavoritesSerializer — roundtrip, error tolerance, and forward-compatibility.
+// Unit tests for FavoritesSerializer — roundtrip, corruption detection, and forward-compatibility.
 class FavoritesSerializerTest {
 
     private fun station(id: String, name: String = "Station $id") = Station(
@@ -17,6 +18,11 @@ class FavoritesSerializerTest {
         url = "https://stream.example.com/$id",
         urlResolved = "https://stream.example.com/$id",
     )
+
+    private suspend fun assertCorrupt(bytes: ByteArray) {
+        val failure = runCatching { FavoritesSerializer.readFrom(ByteArrayInputStream(bytes)) }
+        assertTrue(failure.exceptionOrNull() is CorruptionException)
+    }
 
     @Test
     fun `roundtrip preserves stations`() = runTest {
@@ -60,23 +66,18 @@ class FavoritesSerializerTest {
     }
 
     @Test
-    fun `readFrom returns default for empty input`() = runTest {
-        val result = FavoritesSerializer.readFrom(ByteArrayInputStream(ByteArray(0)))
-        assertEquals(FavoritesSerializer.defaultValue, result)
+    fun `readFrom throws CorruptionException for empty input`() = runTest {
+        assertCorrupt(ByteArray(0))
     }
 
     @Test
-    fun `readFrom returns default for corrupted JSON`() = runTest {
-        val corrupt = "{ this is not valid json !!!".toByteArray()
-        val result = FavoritesSerializer.readFrom(ByteArrayInputStream(corrupt))
-        assertEquals(FavoritesSerializer.defaultValue, result)
+    fun `readFrom throws CorruptionException for corrupted JSON`() = runTest {
+        assertCorrupt("{ this is not valid json !!!".toByteArray())
     }
 
     @Test
-    fun `readFrom returns default for non-JSON binary data`() = runTest {
-        val binary = byteArrayOf(0x00, 0xFF.toByte(), 0x42, 0x13)
-        val result = FavoritesSerializer.readFrom(ByteArrayInputStream(binary))
-        assertEquals(FavoritesSerializer.defaultValue, result)
+    fun `readFrom throws CorruptionException for non-JSON binary data`() = runTest {
+        assertCorrupt(byteArrayOf(0x00, 0xFF.toByte(), 0x42, 0x13))
     }
 
     @Test

@@ -218,4 +218,10 @@
     <string name="dialog_no_internet_message">Please check your WiFi or mobile network connection and try again.</string>
     <string name="dialog_server_unreachable_title">Servers unreachable</string>
     <string name="dialog_server_unreachable_message">The radio-browser servers are currently not responding. You can still play your favorite stations.</string>
+    <string name="dialog_import_favorites_title">Replace favorites?</string>
+    <string name="dialog_import_favorites_message">Stations in the backup: %1$d\nCurrent favorites: %2$d\n\nYour favorites and filter chips will be replaced.</string>
+    <string name="dialog_import_favorites_dropped">Entries skipped (invalid, duplicate or over the limit): %1$d</string>
+    <string name="dialog_import_favorites_confirm">Replace</string>
+    <string name="dialog_favorites_corrupted_title">Favorites damaged</string>
+    <string name="dialog_favorites_corrupted_message">The favorites file could not be read. A copy was kept in the app storage and the list was reset. You can restore a backup in the settings.</string>
 </resources>

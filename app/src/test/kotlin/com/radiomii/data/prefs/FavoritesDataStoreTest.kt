@@ -34,7 +34,11 @@ class FavoritesDataStoreTest {
     @Before
     fun setUp() {
         testScope = TestScope(UnconfinedTestDispatcher())
-        tempFile = File.createTempFile("favorites_test_", ".json").also { it.deleteOnExit() }
+        // DataStore expects a missing file for "no data yet"; an empty one counts as corrupt.
+        tempFile = File.createTempFile("favorites_test_", ".json").also {
+            it.delete()
+            it.deleteOnExit()
+        }
 
         val dataStore = DataStoreFactory.create(
             serializer = FavoritesSerializer,

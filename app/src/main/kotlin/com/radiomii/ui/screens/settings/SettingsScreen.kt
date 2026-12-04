@@ -102,6 +102,8 @@ fun SettingsScreen(
     val countries by viewModel.countries.collectAsStateWithLifecycle()
     val countriesLoading by viewModel.countriesLoading.collectAsStateWithLifecycle()
 
+    val pendingImport by viewModel.pendingImport.collectAsStateWithLifecycle()
+
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -829,6 +831,37 @@ fun SettingsScreen(
         CustomStreamDialog(
             onAdd = { viewModel.addFavorite(it) },
             onDismiss = { showCustomStreamDialog.value = false },
+        )
+    }
+
+    // ─── Replace Favorites Confirmation Dialog ──────────────────────────────
+    pendingImport?.let { pending ->
+        val dropped = pending.backup.dropped
+        val message = stringResource(
+            R.string.dialog_import_favorites_message,
+            pending.backup.data.stations.size,
+            pending.currentCount,
+        )
+        val droppedHint = if (dropped > 0) {
+            "\n\n" + stringResource(R.string.dialog_import_favorites_dropped, dropped)
+        } else ""
+        AlertDialog(
+            onDismissRequest = viewModel::cancelImport,
+            title = { Text(stringResource(R.string.dialog_import_favorites_title)) },
+            text = { Text(message + droppedHint) },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmImport) {
+                    Text(
+                        stringResource(R.string.dialog_import_favorites_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::cancelImport) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
         )
     }
 

@@ -218,4 +218,10 @@
     <string name="dialog_no_internet_message">Comprueba tu conexión Wi-Fi o de datos móviles y vuelve a intentarlo.</string>
     <string name="dialog_server_unreachable_title">Servidores no disponibles</string>
     <string name="dialog_server_unreachable_message">Los servidores de radio-browser no responden en este momento. Puedes seguir reproduciendo tus emisoras favoritas.</string>
+    <string name="dialog_import_favorites_title">¿Reemplazar favoritos?</string>
+    <string name="dialog_import_favorites_message">Emisoras en la copia: %1$d\nFavoritos actuales: %2$d\n\nSe reemplazarán tus favoritos y filtros.</string>
+    <string name="dialog_import_favorites_dropped">Entradas omitidas (no válidas, duplicadas o por encima del límite): %1$d</string>
+    <string name="dialog_import_favorites_confirm">Reemplazar</string>
+    <string name="dialog_favorites_corrupted_title">Favoritos dañados</string>
+    <string name="dialog_favorites_corrupted_message">No se pudo leer el archivo de favoritos. Se ha guardado una copia en el almacenamiento de la app y se ha restablecido la lista. Puedes cargar una copia de seguridad en los ajustes.</string>
 </resources>

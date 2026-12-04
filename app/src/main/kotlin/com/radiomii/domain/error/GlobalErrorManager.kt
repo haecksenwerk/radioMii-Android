@@ -1,18 +1,20 @@
 package com.radiomii.domain.error
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 enum class GlobalError {
     NO_INTERNET,
     SERVER_UNREACHABLE,
     PLAYBACK_ERROR,
+    FAVORITES_CORRUPTED,
 }
 @Singleton
 class GlobalErrorManager @Inject constructor() {
-    private val _errorEvent = MutableSharedFlow<GlobalError>(extraBufferCapacity = 4)
-    val errorEvent = _errorEvent.asSharedFlow()
+    // A Channel, so that errors raised before the UI collects (e.g. at startup) aren't lost.
+    private val _errorEvent = Channel<GlobalError>(capacity = 4)
+    val errorEvent = _errorEvent.receiveAsFlow()
     fun emitError(error: GlobalError) {
-        _errorEvent.tryEmit(error)
+        _errorEvent.trySend(error)
     }
 }

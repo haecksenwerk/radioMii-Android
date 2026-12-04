@@ -1,15 +1,18 @@
 package com.radiomii.data.prefs
 
-import android.content.Context
+import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
-import androidx.datastore.dataStore
 import com.radiomii.domain.model.Station
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -25,11 +28,58 @@ private const val MAX_FILTERS = 31
 // Single container for all favorites data, used for both persistence and backup.
 @Serializable
 data class FavoritesData(
+    // Always written, even if empty: the import requires this key to recognize a backup.
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault
     val stations: List<Station> = emptyList(),
     val filters: List<String> = emptyList(),
     // stationUuid → filter names
     val filterMap: Map<String, List<String>> = emptyMap(),
 )
+
+// A cleaned-up backup; dropped counts the station entries that were rejected.
+data class SanitizedBackup(val data: FavoritesData, val dropped: Int)
+
+/** Parses a backup file. Throws if the text is not a favorites backup. */
+fun parseBackup(json: Json, text: String): SanitizedBackup {
+    val data = when (val root = json.parseToJsonElement(text)) {
+        // Legacy format: a bare station list.
+        is JsonArray -> FavoritesData(stations = json.decodeFromJsonElement<List<Station>>(root))
+        is JsonObject -> {
+            require(root["stations"] is JsonArray) { "Not a favorites backup" }
+            json.decodeFromJsonElement<FavoritesData>(root)
+        }
+        else -> throw IllegalArgumentException("Not a favorites backup")
+    }
+    val result = sanitize(data)
+    require(data.stations.isEmpty() || result.data.stations.isNotEmpty()) { "No usable station" }
+    return result
+}
+
+// Drops unusable and duplicate entries and enforces the limits.
+private fun sanitize(data: FavoritesData): SanitizedBackup {
+    val stations = data.stations
+        .filter { it.stationuuid.isNotBlank() && it.streamUrl.isHttpUrl() }
+        .distinctBy { it.stationuuid }
+        .take(MAX_FAVORITES)
+    val filters = data.filters
+        .filter { it.isNotBlank() }
+        .distinctBy { it.lowercase() }
+        .take(MAX_FILTERS)
+    val uuids = stations.mapTo(mutableSetOf()) { it.stationuuid }
+    val filterNames = filters.associateBy { it.lowercase() }
+    val filterMap = data.filterMap
+        .filterKeys { it in uuids }
+        .mapValues { (_, names) -> names.mapNotNull { filterNames[it.lowercase()] }.distinct() }
+        .filterValues { it.isNotEmpty() }
+    return SanitizedBackup(
+        data = FavoritesData(stations, filters, filterMap),
+        dropped = data.stations.size - stations.size,
+    )
+}
+
+private fun String.isHttpUrl(): Boolean =
+    startsWith("http://", ignoreCase = true) || startsWith("https://", ignoreCase = true)
 
 // Outcome of merging a backup into the current favorites.
 data class MergeResult(val added: Int, val skipped: Int)
@@ -41,9 +91,13 @@ object FavoritesSerializer : Serializer<FavoritesData> {
     override val defaultValue: FavoritesData = FavoritesData()
 
     override suspend fun readFrom(input: InputStream): FavoritesData =
-        runCatching {
+        try {
             favoritesJson.decodeFromStream<FavoritesData>(input)
-        }.getOrDefault(defaultValue)
+        } catch (e: IllegalArgumentException) {
+            // Includes SerializationException. I/O errors propagate, so that a temporary
+            // read failure never gets the file replaced.
+            throw CorruptionException("Cannot parse favorites file", e)
+        }
 
     // DataStore dispatches on IO — the blocking write() is safe here. Suppression silences a lint false positive.
     override suspend fun writeTo(t: FavoritesData, output: OutputStream) {
@@ -51,16 +105,16 @@ object FavoritesSerializer : Serializer<FavoritesData> {
     }
 }
 
-val Context.favoritesDataStore: DataStore<FavoritesData>
-        by dataStore(fileName = "favorites.json", serializer = FavoritesSerializer)
-
 // DataStore is injected to allow test-scoped replacement without an Android Context.
 @Singleton
 class FavoritesDataStore @Inject constructor(
     private val store: DataStore<FavoritesData>,
 ) {
     // full snapshot, used for backup
-    val dataFlow: Flow<FavoritesData> = store.data
+    // Duplicate UUIDs (possible via earlier imports) would crash the lists, which use them as keys.
+    val dataFlow: Flow<FavoritesData> = store.data.map { data ->
+        data.copy(stations = data.stations.distinctBy { it.stationuuid })
+    }
 
     val favoritesFlow: Flow<List<Station>> = dataFlow.map { it.stations }
     val filtersFlow: Flow<List<String>> = dataFlow.map { it.filters }

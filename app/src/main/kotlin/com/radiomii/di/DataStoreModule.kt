@@ -4,13 +4,19 @@ package com.radiomii.di
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.DataStoreFactory
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.dataStoreFile
 import com.radiomii.data.prefs.FavoritesData
-import com.radiomii.data.prefs.favoritesDataStore
+import com.radiomii.data.prefs.FavoritesSerializer
+import com.radiomii.domain.error.GlobalError
+import com.radiomii.domain.error.GlobalErrorManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
 import javax.inject.Singleton
 
 @Module
@@ -18,11 +24,24 @@ import javax.inject.Singleton
 @Suppress("unused", "UnusedDeclaration")
 object DataStoreModule {
 
-    // Using a Context extension so tests can provide their own DataStore without a real Context.
+    // A corrupt favorites file is copied aside before it gets replaced by an empty one.
     @Provides
     @Singleton
     @Suppress("unused", "UnusedDeclaration")
     fun provideFavoritesDataStore(
         @ApplicationContext context: Context,
-    ): DataStore<FavoritesData> = context.favoritesDataStore
+        globalErrorManager: GlobalErrorManager,
+    ): DataStore<FavoritesData> {
+        val file = context.dataStoreFile("favorites.json")
+        return DataStoreFactory.create(
+            serializer = FavoritesSerializer,
+            corruptionHandler = ReplaceFileCorruptionHandler {
+                // If copying fails, this throws and the original file stays untouched.
+                file.copyTo(File(file.path + ".corrupt-" + System.currentTimeMillis()))
+                globalErrorManager.emitError(GlobalError.FAVORITES_CORRUPTED)
+                FavoritesData()
+            },
+            produceFile = { file },
+        )
+    }
 }

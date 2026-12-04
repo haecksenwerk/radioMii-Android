@@ -218,4 +218,10 @@
     <string name="dialog_no_internet_message">Моля, проверете Wi‑Fi или мобилната мрежа и опитайте отново.</string>
     <string name="dialog_server_unreachable_title">Сървърите не са достъпни</string>
     <string name="dialog_server_unreachable_message">Сървърите на radio-browser в момента не отговарят. Все още можете да пускате любимите си станции.</string>
+    <string name="dialog_import_favorites_title">Замяна на любимите?</string>
+    <string name="dialog_import_favorites_message">Станции в архива: %1$d\nТекущи любими: %2$d\n\nЛюбимите и филтрите ще бъдат заменени.</string>
+    <string name="dialog_import_favorites_dropped">Пропуснати записи (невалидни, повторени или над лимита): %1$d</string>
+    <string name="dialog_import_favorites_confirm">Замени</string>
+    <string name="dialog_favorites_corrupted_title">Повредени любими</string>
+    <string name="dialog_favorites_corrupted_message">Файлът с любимите не можа да бъде прочетен. Копие е запазено в паметта на приложението и списъкът е нулиран. Можете да заредите архив от настройките.</string>
 </resources>

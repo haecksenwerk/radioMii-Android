@@ -7,6 +7,8 @@ import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.radiomii.data.prefs.FavoritesData
+import com.radiomii.data.prefs.SanitizedBackup
+import com.radiomii.data.prefs.parseBackup
 import com.radiomii.data.prefs.SettingsDataStore
 import com.radiomii.data.repository.FavoritesRepository
 import com.radiomii.data.repository.StationRepository
@@ -39,6 +41,9 @@ sealed class ImportExportEvent {
     data object SaveError : ImportExportEvent()
     data object LoadError : ImportExportEvent()
 }
+
+// A parsed backup waiting for the user to confirm that it replaces the current favorites.
+data class PendingImport(val backup: SanitizedBackup, val currentCount: Int)
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -129,6 +134,9 @@ class SettingsViewModel @Inject constructor(
     }
     fun setSearchReverse(reverse: Boolean) = updateSearchOptions { copy(reverse = reverse) }
 
+    private val _pendingImport = MutableStateFlow<PendingImport?>(null)
+    val pendingImport = _pendingImport.asStateFlow()
+
     // Writes favorites JSON to the given SAF URI.
     fun saveFavoritesToUri(uri: Uri) {
         viewModelScope.launch {
@@ -179,42 +187,56 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    // Reads and imports favorites from the given SAF URI, replacing the current ones.
+    // Reads the backup and asks for confirmation before anything gets replaced.
     fun loadFavoritesFromUri(uri: Uri) {
         viewModelScope.launch {
-            readFavoritesFile(uri).onSuccess { data ->
-                favoritesRepository.replaceAll(data)
-                _importExportMessage.value = ImportExportEvent.Loaded
+            readFavoritesFile(uri).onSuccess { backup ->
+                _pendingImport.value = PendingImport(
+                    backup = backup,
+                    currentCount = favoritesRepository.getSnapshot().stations.size,
+                )
             }.onFailure {
                 _importExportMessage.value = ImportExportEvent.LoadError
             }
         }
+    }
+
+    fun confirmImport() {
+        val pending = _pendingImport.value ?: return
+        _pendingImport.value = null
+        viewModelScope.launch {
+            favoritesRepository.replaceAll(pending.backup.data)
+            _importExportMessage.value = ImportExportEvent.Loaded
+        }
+    }
+
+    fun cancelImport() {
+        _pendingImport.value = null
     }
 
     // Reads favorites from the given SAF URI and adds them to the current ones,
     // skipping stations that are already favorited.
     fun mergeFavoritesFromUri(uri: Uri) {
         viewModelScope.launch {
-            readFavoritesFile(uri).onSuccess { data ->
-                val result = favoritesRepository.mergeAll(data)
-                _importExportMessage.value =
-                    ImportExportEvent.Merged(added = result.added, skipped = result.skipped)
+            readFavoritesFile(uri).onSuccess { backup ->
+                val result = favoritesRepository.mergeAll(backup.data)
+                _importExportMessage.value = ImportExportEvent.Merged(
+                    added = result.added,
+                    skipped = result.skipped + backup.dropped,
+                )
             }.onFailure {
                 _importExportMessage.value = ImportExportEvent.LoadError
             }
         }
     }
 
-    // Parses a backup file; also accepts the legacy format holding a bare station list.
-    private suspend fun readFavoritesFile(uri: Uri): Result<FavoritesData> =
+    private suspend fun readFavoritesFile(uri: Uri): Result<SanitizedBackup> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val jsonStr = context.contentResolver.openInputStream(uri)
                     ?.use { it.readBytes().decodeToString() }
                     ?: error("Cannot read file")
-                runCatching { json.decodeFromString<FavoritesData>(jsonStr) }
-                    .getOrNull()
-                    ?: FavoritesData(stations = json.decodeFromString<List<Station>>(jsonStr))
+                parseBackup(json, jsonStr)
             }
         }
 
