@@ -8,6 +8,7 @@ import com.radiomii.domain.model.*
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,7 +37,7 @@ private object Keys {
     val LAST_EXPORT_URI = stringPreferencesKey("last_export_uri")
 }
 
-@kotlinx.serialization.Serializable
+@Serializable
 private data class SerializableSearchOptions(
     val searchMode: String = "TAG",
     val country: String = "",

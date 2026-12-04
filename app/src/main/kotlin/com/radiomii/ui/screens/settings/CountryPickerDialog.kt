@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.radiomii.R
@@ -75,14 +76,14 @@ fun CountryPickerDialog(
                         }) {
                             Icon(
                                 imageVector = if (searchActive) Icons.Default.Close else Icons.Default.Search,
-                                contentDescription = "Search"
+                                contentDescription = stringResource(R.string.nav_search)
                             )
                         }
                         IconButton(onClick = { sortAlphabetical = !sortAlphabetical }) {
                             if (sortAlphabetical) {
-                                Icon(imageVector = Icons.AutoMirrored.Filled.Sort, contentDescription = "Sort numeric")
+                                Icon(imageVector = Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.a11y_sort_by_station_count))
                             } else {
-                                Icon(imageVector = Icons.Default.SortByAlpha, contentDescription = "Sort alphabetic")
+                                Icon(imageVector = Icons.Default.SortByAlpha, contentDescription = stringResource(R.string.a11y_sort_by_name))
                             }
                         }
                     }
@@ -111,7 +112,7 @@ fun CountryPickerDialog(
                 item {
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.search_country_any)) },
-                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier.clickable { onSelect("") },
                         trailingContent = if (selectedCountry.isBlank()) {
                             {
@@ -135,7 +136,7 @@ fun CountryPickerDialog(
                                 style = MaterialTheme.typography.titleLarge,
                             )
                         },
-                        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier.clickable { onSelect(country.iso31661) },
                         trailingContent = if (selectedCountry.equals(country.iso31661, ignoreCase = true)) {
                             {

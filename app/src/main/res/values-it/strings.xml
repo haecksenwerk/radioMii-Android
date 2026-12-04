@@ -225,4 +225,16 @@
     <string name="link_open_error">Impossibile aprire il link</string>
     <string name="dialog_favorites_limit_title">Preferiti al completo</string>
     <string name="dialog_favorites_limit_message">Stazione non aggiunta: è stato raggiunto il limite di 500 preferiti.</string>
+    <string name="dialog_connection_lost_title">Connessione persa</string>
+    <string name="dialog_connection_lost_message">La riproduzione riprenderà automaticamente non appena la rete sarà di nuovo disponibile (per un massimo di 5 minuti).</string>
+    <!-- Accessibility descriptions -->
+    <string name="a11y_dismiss">Chiudi</string>
+    <string name="a11y_clear_input">Cancella testo</string>
+    <string name="a11y_drag_to_reorder">Trascina per riordinare</string>
+    <string name="a11y_news_station">Stazione per il notiziario</string>
+    <string name="a11y_add_favorite">Aggiungi ai preferiti</string>
+    <string name="a11y_remove_favorite">Rimuovi dai preferiti</string>
+    <string name="a11y_skip_news">Salta il notiziario</string>
+    <string name="a11y_sort_by_name">Ordina per nome</string>
+    <string name="a11y_sort_by_station_count">Ordina per numero di stazioni</string>
 </resources>

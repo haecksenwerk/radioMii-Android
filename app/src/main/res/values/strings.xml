@@ -225,4 +225,16 @@
     <string name="link_open_error">Could not open the link</string>
     <string name="dialog_favorites_limit_title">Favorites full</string>
     <string name="dialog_favorites_limit_message">The station was not added: the limit of 500 favorites is reached.</string>
+    <string name="dialog_connection_lost_title">Connection lost</string>
+    <string name="dialog_connection_lost_message">Playback resumes automatically as soon as the network is back (for up to 5 minutes).</string>
+    <!-- Accessibility descriptions -->
+    <string name="a11y_dismiss">Dismiss</string>
+    <string name="a11y_clear_input">Clear input</string>
+    <string name="a11y_drag_to_reorder">Drag to reorder</string>
+    <string name="a11y_news_station">News station</string>
+    <string name="a11y_add_favorite">Add to favorites</string>
+    <string name="a11y_remove_favorite">Remove from favorites</string>
+    <string name="a11y_skip_news">Skip news</string>
+    <string name="a11y_sort_by_name">Sort by name</string>
+    <string name="a11y_sort_by_station_count">Sort by number of stations</string>
 </resources>

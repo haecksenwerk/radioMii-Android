@@ -1,7 +1,7 @@
 package com.radiomii.service
 
-import com.radiomii.data.player.msUntilNextInterval
 import com.radiomii.domain.model.AppSettings
+import com.radiomii.domain.model.NewsInterval
 import com.radiomii.domain.model.ScheduledNews
 import com.radiomii.domain.model.Station
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +26,7 @@ class NewsScheduler(
     private val isPlaying: () -> Boolean,
     // Switches the player without counting as a user action.
     private val switchTo: (Station) -> Unit,
+    private val timeUntilNext: (NewsInterval) -> Long = { msUntilNextInterval(it) },
 ) {
     private var previousStation: Station? = null
 
@@ -77,8 +78,7 @@ class NewsScheduler(
     private fun reschedule(news: ScheduledNews) {
         scheduleJob?.cancel()
         scheduleJob = scope.launch {
-            val delayMs = msUntilNextInterval(news.intervalEnum)
-            delay(delayMs)
+            delay(timeUntilNext(news.intervalEnum))
             triggerNewsSwitch(news)
         }
     }

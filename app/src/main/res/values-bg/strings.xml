@@ -225,4 +225,16 @@
     <string name="link_open_error">Връзката не можа да бъде отворена</string>
     <string name="dialog_favorites_limit_title">Любимите са пълни</string>
     <string name="dialog_favorites_limit_message">Станцията не беше добавена: достигнат е лимитът от 500 любими.</string>
+    <string name="dialog_connection_lost_title">Връзката е прекъсната</string>
+    <string name="dialog_connection_lost_message">Възпроизвеждането ще продължи автоматично, щом мрежата се възстанови (до 5 минути).</string>
+    <!-- Accessibility descriptions -->
+    <string name="a11y_dismiss">Затвори</string>
+    <string name="a11y_clear_input">Изчисти текста</string>
+    <string name="a11y_drag_to_reorder">Плъзнете за пренареждане</string>
+    <string name="a11y_news_station">Станция за новини</string>
+    <string name="a11y_add_favorite">Добави в любими</string>
+    <string name="a11y_remove_favorite">Премахни от любими</string>
+    <string name="a11y_skip_news">Пропусни новините</string>
+    <string name="a11y_sort_by_name">Сортирай по име</string>
+    <string name="a11y_sort_by_station_count">Сортирай по брой станции</string>
 </resources>

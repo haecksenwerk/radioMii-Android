@@ -1,6 +1,5 @@
 package com.radiomii.ui.screens.favorites
 
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -24,8 +23,10 @@ import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.FilterAltOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -254,7 +255,7 @@ fun FavoritesScreen(
                         IconButton(onClick = { scope.launch { appViewModel.setFavoritesHintShown(true) } }) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = "Dismiss",
+                                contentDescription = stringResource(R.string.a11y_dismiss),
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -302,7 +303,7 @@ fun FavoritesScreen(
                                 && filterNames.isNotEmpty()
                                 && stationFilterMap[station.stationuuid].isNullOrEmpty()
                             val rowColor = if (isUnassigned) {
-                                androidx.compose.ui.graphics.lerp(
+                                lerp(
                                     MaterialTheme.colorScheme.background,
                                     MaterialTheme.colorScheme.tertiaryContainer,
                                     0.6f,

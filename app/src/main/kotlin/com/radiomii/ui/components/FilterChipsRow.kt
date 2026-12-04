@@ -9,7 +9,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.radiomii.R
 import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -53,7 +55,7 @@ fun FilterChipsRow(
             FilterChip(
                 selected = activeFilterIndex == -1,
                 onClick = { onFilterSelected(-1) },
-                label = { Text("All") },
+                label = { Text(stringResource(R.string.favorites_all_stations)) },
                 modifier = Modifier.combinedClickable(
                     onClick = { onFilterSelected(-1) },
                     onLongClick = onLongPress,

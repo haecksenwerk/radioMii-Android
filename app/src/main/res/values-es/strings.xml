@@ -225,4 +225,16 @@
     <string name="link_open_error">No se pudo abrir el enlace</string>
     <string name="dialog_favorites_limit_title">Favoritos completos</string>
     <string name="dialog_favorites_limit_message">No se ha añadido la emisora: se ha alcanzado el límite de 500 favoritos.</string>
+    <string name="dialog_connection_lost_title">Conexión perdida</string>
+    <string name="dialog_connection_lost_message">La reproducción se reanudará automáticamente en cuanto vuelva la red (durante un máximo de 5 minutos).</string>
+    <!-- Accessibility descriptions -->
+    <string name="a11y_dismiss">Cerrar</string>
+    <string name="a11y_clear_input">Borrar texto</string>
+    <string name="a11y_drag_to_reorder">Arrastrar para reordenar</string>
+    <string name="a11y_news_station">Emisora de noticias</string>
+    <string name="a11y_add_favorite">Añadir a favoritos</string>
+    <string name="a11y_remove_favorite">Quitar de favoritos</string>
+    <string name="a11y_skip_news">Saltar noticias</string>
+    <string name="a11y_sort_by_name">Ordenar por nombre</string>
+    <string name="a11y_sort_by_station_count">Ordenar por número de emisoras</string>
 </resources>

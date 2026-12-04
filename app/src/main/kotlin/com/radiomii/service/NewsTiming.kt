@@ -1,4 +1,4 @@
-package com.radiomii.data.player
+package com.radiomii.service
 
 import com.radiomii.domain.model.NewsInterval
 import java.util.Calendar

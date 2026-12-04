@@ -28,6 +28,11 @@ class ScheduledNewsTest {
     }
 
     @Test
+    fun `intervalEnum falls back to HOURLY for an unknown value`() {
+        assertEquals(NewsInterval.HOURLY, ScheduledNews(interval = "DAILY").intervalEnum)
+    }
+
+    @Test
     fun `default state is disabled`() {
         assertFalse(ScheduledNews().enabled)
     }

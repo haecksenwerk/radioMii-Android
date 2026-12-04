@@ -2,7 +2,6 @@ package com.radiomii.ui.screens.favorites
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.radiomii.data.player.PlayerController
 import com.radiomii.data.repository.FavoritesRepository
 import com.radiomii.domain.model.Station
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,7 +14,6 @@ import javax.inject.Inject
 @HiltViewModel
 class FavoritesViewModel @Inject constructor(
     private val favoritesRepository: FavoritesRepository,
-    private val playerController: PlayerController,
 ) : ViewModel() {
 
     val favorites: StateFlow<List<Station>> = favoritesRepository.favoritesFlow
@@ -53,13 +51,9 @@ class FavoritesViewModel @Inject constructor(
         }
     }
 
-    /** Persists a custom display name and updates the in-memory active station so
-     *  NowPlayingBar and NowPlayingSheet reflect the change immediately. */
+    // The player service applies the new name to the active station.
     fun updateStationName(stationuuid: String, customName: String?) {
         viewModelScope.launch { favoritesRepository.updateStationName(stationuuid, customName) }
-        if (playerController.activeStation.value?.stationuuid == stationuuid) {
-            playerController.updateStationName(customName)
-        }
     }
 
     fun deleteFilter(filterName: String) {

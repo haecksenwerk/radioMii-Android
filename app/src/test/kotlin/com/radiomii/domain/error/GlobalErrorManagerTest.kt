@@ -5,7 +5,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-// Unit tests for GlobalErrorManager event emission via SharedFlow.
+// Unit tests for GlobalErrorManager event delivery through its buffered Channel.
 class GlobalErrorManagerTest {
 
     @Test
@@ -53,7 +53,7 @@ class GlobalErrorManagerTest {
     fun `rapid emissions within buffer capacity are not dropped`() = runTest {
         val manager = GlobalErrorManager()
         manager.errorEvent.test {
-            // Emit 4 errors rapidly (== extraBufferCapacity) with an active collector
+            // Emit 4 errors rapidly (== channel capacity) with an active collector
             manager.emitError(GlobalError.NO_INTERNET)
             manager.emitError(GlobalError.SERVER_UNREACHABLE)
             manager.emitError(GlobalError.PLAYBACK_ERROR)

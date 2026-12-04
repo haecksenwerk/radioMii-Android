@@ -4,15 +4,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
 import androidx.core.content.ContextCompat
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
-import com.google.common.util.concurrent.ListenableFuture
-import com.radiomii.data.prefs.SettingsDataStore
 import com.radiomii.data.remote.NetworkMonitor
-import com.radiomii.data.repository.StationRepository
 import com.radiomii.domain.error.GlobalError
 import com.radiomii.domain.error.GlobalErrorManager
 import com.radiomii.domain.model.IcyMetadata
@@ -26,39 +22,34 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
-// The UI's view of the player service. Handles what the user does; retries, the sleep timer
-// and the news schedule run in the service.
+// The UI's connection to the player service, which owns all playback logic.
 @Singleton
 class PlayerController @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val settingsDataStore: SettingsDataStore,
-    private val stationRepository: StationRepository,
-    private val icyMetadataHolder: IcyMetadataHolder,
-    private val playbackState: PlaybackStateHolder,
+    icyMetadataHolder: IcyMetadataHolder,
+    playbackState: PlaybackState,
     private val networkMonitor: NetworkMonitor,
     private val globalErrorManager: GlobalErrorManager,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    val activeStation: StateFlow<Station?> = playbackState.activeStation.asStateFlow()
-    val sleepTimer: StateFlow<SleepTimerState> = playbackState.sleepTimer.asStateFlow()
-    val isPlayingNews: StateFlow<Boolean> = playbackState.isPlayingNews.asStateFlow()
+    val activeStation: StateFlow<Station?> = playbackState.activeStation
+    val sleepTimer: StateFlow<SleepTimerState> = playbackState.sleepTimer
+    val isPlayingNews: StateFlow<Boolean> = playbackState.isPlayingNews
     val metadata: StateFlow<IcyMetadata?> = icyMetadataHolder.metadata
+    private val isWaitingForNetwork = playbackState.isWaitingForNetwork
 
     private val _isPlaying = MutableStateFlow(false)
     private val _isBuffering = MutableStateFlow(false)
 
     // Waiting for the network counts as loading, so that the user can cancel it.
     val isLoading: StateFlow<Boolean> =
-        combine(_isBuffering, playbackState.isWaitingForNetwork) { buffering, waiting ->
+        combine(_isBuffering, isWaitingForNetwork) { buffering, waiting ->
             buffering || waiting
         }.stateIn(scope, SharingStarted.Eagerly, false)
 
@@ -70,10 +61,11 @@ class PlayerController @Inject constructor(
         playing || suppressed
     }.stateIn(scope, SharingStarted.Eagerly, false)
 
-    private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
-    // Requested before the controller was connected; started as soon as it is.
-    private var pendingMediaItem: MediaItem? = null
+    private var isReleased = false
+    // Requests made while not connected; carried out as soon as the connection is up.
+    private var pendingStation: Station? = null
+    private val pendingCommands = mutableListOf<(MediaController) -> Unit>()
 
     init {
         connect()
@@ -81,21 +73,38 @@ class PlayerController @Inject constructor(
 
     private fun connect() {
         val sessionToken = SessionToken(context, ComponentName(context, RadioMiiPlayerService::class.java))
-        controllerFuture = MediaController.Builder(context, sessionToken).buildAsync()
-        controllerFuture?.addListener({
-            controller = controllerFuture?.get()
-            controller?.addListener(playerListener)
-            pendingMediaItem?.let { startPlayback(it) }
-            pendingMediaItem = null
+        val future = MediaController.Builder(context, sessionToken)
+            .setListener(object : MediaController.Listener {
+                // The service went away: connect again, which recreates it.
+                override fun onDisconnected(controller: MediaController) {
+                    this@PlayerController.controller = null
+                    if (!isReleased) connect()
+                }
+            })
+            .buildAsync()
+        future.addListener({
+            val ctrl = runCatching { future.get() }.getOrNull() ?: return@addListener
+            if (isReleased) {
+                ctrl.release()
+                return@addListener
+            }
+            controller = ctrl
+            ctrl.addListener(playerListener)
+            updateState(ctrl)
+            pendingStation?.let { start(ctrl, it) }
+            pendingStation = null
+            pendingCommands.forEach { it(ctrl) }
+            pendingCommands.clear()
         }, ContextCompat.getMainExecutor(context))
     }
 
     @Suppress("unused")
     fun release() {
-        controllerFuture?.let { MediaController.releaseFuture(it) }
-        controllerFuture = null
+        isReleased = true
+        pendingStation = null
+        pendingCommands.clear()
+        controller?.release()
         controller = null
-        pendingMediaItem = null
     }
 
     // Plays a station chosen by the user.
@@ -104,81 +113,38 @@ class PlayerController @Inject constructor(
             globalErrorManager.emitError(GlobalError.NO_INTERNET)
             return
         }
-
-        val previousUuid = activeStation.value?.stationuuid
-        if (previousUuid != station.stationuuid && (_isPlaying.value || isLoading.value)) {
-            send(PlaybackCommands.INTERRUPTED)
-        }
-        send(PlaybackCommands.USER_ACTION)
-        playbackState.activeStation.value = station
-        icyMetadataHolder.clear()
-
-        scope.launch {
-            settingsDataStore.setActiveStation(station)
-        }
-        // Custom streams only exist on this device.
-        if (!station.isCustom) {
-            scope.launch { stationRepository.reportClick(station.stationuuid) }
-        }
-
-        val mediaItem = station.toMediaItem()
-        if (controller == null) pendingMediaItem = mediaItem else startPlayback(mediaItem)
+        // Not connected yet: a later choice replaces an earlier one.
+        controller?.let { start(it, station) } ?: run { pendingStation = station }
     }
 
-    private fun startPlayback(mediaItem: MediaItem) {
-        controller?.let {
-            it.setMediaItem(mediaItem)
-            it.prepare()
-            it.play()
-        }
-    }
-
-    // Updates the custom display name of the active station in memory so NowPlayingBar / Sheet
-    // re-render immediately without waiting for the next stream start.
-    fun updateStationName(customName: String?) {
-        playbackState.activeStation.update { it?.copy(customName = customName?.ifBlank { null }) }
-    }
-
-    // Restores the last active station without starting playback.
-    fun restoreStation(station: Station) {
-        playbackState.activeStation.value = station
-    }
-
-    // Updates the favicon of the active station in memory so the UI re-renders immediately.
-    fun updateStationFavicon(faviconUrl: String) {
-        playbackState.activeStation.update { it?.copy(favicon = faviconUrl) }
+    private fun start(ctrl: MediaController, station: Station) {
+        ctrl.setMediaItem(station.toMediaItem())
+        ctrl.prepare()
+        ctrl.play()
     }
 
     fun togglePlayPause() {
         val ctrl = controller ?: run {
-            // Not connected yet: playStation() queues the station.
             activeStation.value?.let { playStation(it) }
             return
         }
         val state = ctrl.playbackState
         // Not isPlaying: that is false while buffering, which must be cancellable too.
         // playWhenReady alone isn't enough, as it stays true after stop() and errors.
-        val isActive = playbackState.isWaitingForNetwork.value || ctrl.playWhenReady &&
-                (state == Player.STATE_BUFFERING || state == Player.STATE_READY)
+        val isActive = isWaitingForNetwork.value ||
+                (ctrl.playWhenReady && (state == Player.STATE_BUFFERING || state == Player.STATE_READY))
 
         if (isActive) {
             // Live streams can't be resumed — stop and clear the buffer.
-            // Update state immediately; the async onIsPlayingChanged follows but is harmless.
-            send(PlaybackCommands.USER_ACTION)
-            send(PlaybackCommands.INTERRUPTED)
             ctrl.stop()
             ctrl.clearMediaItems()
-            icyMetadataHolder.clear()
+            // Update state immediately; the async onIsPlayingChanged follows but is harmless.
             _isPlaying.value = false
             _isBuffering.value = false
         } else if (!networkMonitor.isConnected()) {
             globalErrorManager.emitError(GlobalError.NO_INTERNET)
-        } else if (state == Player.STATE_IDLE || state == Player.STATE_ENDED || ctrl.mediaItemCount == 0) {
-            // Cold restore, sleep timer, error or ended stream: play() without prepare()
-            // would do nothing, so reload the station.
-            activeStation.value?.let { playStation(it) }
         } else {
-            send(PlaybackCommands.USER_ACTION)
+            // The service reloads the station if the player was stopped or failed.
             ctrl.play()
         }
     }
@@ -196,26 +162,21 @@ class PlayerController @Inject constructor(
     fun skipCurrentNews() = send(PlaybackCommands.SKIP_NEWS)
 
     private fun send(action: String, args: Bundle = Bundle.EMPTY) {
-        controller?.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args)
+        val command: (MediaController) -> Unit = {
+            it.sendCustomCommand(SessionCommand(action, Bundle.EMPTY), args)
+        }
+        controller?.let(command) ?: pendingCommands.add(command)
+    }
+
+    private fun updateState(player: Player) {
+        _isPlaying.value = player.isPlaying
+        _isBuffering.value = player.playbackState == Player.STATE_BUFFERING
+        _isSuppressed.value = player.playWhenReady &&
+                player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+                (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_READY)
     }
 
     private val playerListener = object : Player.Listener {
-        override fun onIsPlayingChanged(playing: Boolean) {
-            _isPlaying.value = playing
-        }
-
-        override fun onPlaybackStateChanged(playbackState: Int) {
-            _isBuffering.value = playbackState == Player.STATE_BUFFERING
-        }
-
-        override fun onPlayerErrorChanged(error: androidx.media3.common.PlaybackException?) {
-            if (error != null) _isBuffering.value = false
-        }
-
-        override fun onEvents(player: Player, events: Player.Events) {
-            _isSuppressed.value = player.playWhenReady &&
-                    player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
-                    (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_READY)
-        }
+        override fun onEvents(player: Player, events: Player.Events) = updateState(player)
     }
 }

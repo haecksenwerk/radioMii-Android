@@ -17,7 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.radiomii.R
 import com.radiomii.domain.model.SortOrder
 import com.radiomii.domain.model.Station
 
@@ -80,7 +82,7 @@ fun SearchRow(
                 IconButton(onClick = onFavoriteToggle) {
                     Icon(
                         imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = if (isFavorite) "Remove favorite" else "Add favorite",
+                        contentDescription = stringResource(if (isFavorite) R.string.a11y_remove_favorite else R.string.a11y_add_favorite),
                         tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -127,7 +129,7 @@ fun FavoriteRow(
                 if (isEditMode) {
                     Icon(
                         imageVector = Icons.Default.DragHandle,
-                        contentDescription = "Drag to reorder",
+                        contentDescription = stringResource(R.string.a11y_drag_to_reorder),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = dragHandleModifier.padding(end = 12.dp),
                     )
@@ -158,7 +160,7 @@ fun FavoriteRow(
                 if (isNewsStation) {
                     Icon(
                         imageVector = Icons.Outlined.Newspaper,
-                        contentDescription = "News station",
+                        contentDescription = stringResource(R.string.a11y_news_station),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .padding(horizontal = 4.dp)

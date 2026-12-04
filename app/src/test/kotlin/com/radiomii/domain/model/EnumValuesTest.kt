@@ -15,9 +15,4 @@ class EnumValuesTest {
         assertEquals(ThemeMode.SYSTEM, enumOrDefault("SEPIA", ThemeMode.SYSTEM))
         assertEquals(ThemeMode.SYSTEM, enumOrDefault(null, ThemeMode.SYSTEM))
     }
-
-    @Test
-    fun `unknown news interval falls back to hourly`() {
-        assertEquals(NewsInterval.HOURLY, ScheduledNews(interval = "DAILY").intervalEnum)
-    }
 }

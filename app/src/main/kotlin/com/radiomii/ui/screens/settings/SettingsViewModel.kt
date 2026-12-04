@@ -21,11 +21,13 @@ import com.radiomii.domain.model.SortOrder
 import com.radiomii.domain.model.Station
 import com.radiomii.domain.model.ThemeColor
 import com.radiomii.domain.model.ThemeMode
+import com.radiomii.util.runCatchingCancellable
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -70,7 +72,7 @@ class SettingsViewModel @Inject constructor(
         if (_countries.value.isNotEmpty() || _countriesLoading.value) return
         viewModelScope.launch {
             _countriesLoading.value = true
-            runCatching { stationRepository.getCountries() }
+            runCatchingCancellable { stationRepository.getCountries() }
                 .onSuccess { _countries.value = it }
             _countriesLoading.value = false
         }
@@ -91,7 +93,7 @@ class SettingsViewModel @Inject constructor(
     fun setHighlightUnassigned(enabled: Boolean) = viewModelScope.launch { store.setHighlightUnassigned(enabled) }
     fun clearAllFavorites() = viewModelScope.launch { favoritesRepository.clearAll(alsoFilters = true) }
 
-    val filterNames: kotlinx.coroutines.flow.StateFlow<List<String>> = favoritesRepository.filtersFlow
+    val filterNames: StateFlow<List<String>> = favoritesRepository.filtersFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun createFilter(name: String) {
@@ -111,7 +113,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     // Last backup URI, null if none.
-    val lastExportUri: kotlinx.coroutines.flow.StateFlow<String?> = store.lastExportUriFlow
+    val lastExportUri: StateFlow<String?> = store.lastExportUriFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // Delegates to SettingsDataStore.updateSearchOptions() to prevent concurrent-write races.
@@ -139,7 +141,7 @@ class SettingsViewModel @Inject constructor(
     fun saveFavoritesToUri(uri: Uri) {
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
-                runCatching {
+                runCatchingCancellable {
                     val data = favoritesRepository.getSnapshot()
                     val jsonStr = json.encodeToString(FavoritesData.serializer(), data)
                     context.contentResolver.openOutputStream(uri, "wt")
@@ -168,7 +170,7 @@ class SettingsViewModel @Inject constructor(
                 return@launch
             }
             withContext(Dispatchers.IO) {
-                runCatching {
+                runCatchingCancellable {
                     val uri = uriString.toUri()
                     val data = favoritesRepository.getSnapshot()
                     val jsonStr = json.encodeToString(FavoritesData.serializer(), data)

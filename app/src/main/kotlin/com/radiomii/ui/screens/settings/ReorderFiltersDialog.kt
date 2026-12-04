@@ -62,7 +62,7 @@ fun ReorderFiltersDialog(
                                 ) {
                                     Icon(
                                         Icons.Default.Close,
-                                        contentDescription = "Delete filter",
+                                        contentDescription = stringResource(R.string.favorites_delete_filter),
                                         tint = MaterialTheme.colorScheme.error,
                                     )
                                 }

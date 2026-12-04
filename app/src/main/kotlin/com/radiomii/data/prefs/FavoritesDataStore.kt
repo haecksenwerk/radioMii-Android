@@ -99,7 +99,7 @@ object FavoritesSerializer : Serializer<FavoritesData> {
             throw CorruptionException("Cannot parse favorites file", e)
         }
 
-    // DataStore dispatches on IO — the blocking write() is safe here. Suppression silences a lint false positive.
+    // DataStore dispatches on IO — the blocking write() is safe here.
     override suspend fun writeTo(t: FavoritesData, output: OutputStream) {
         favoritesJson.encodeToStream(t, output)
     }

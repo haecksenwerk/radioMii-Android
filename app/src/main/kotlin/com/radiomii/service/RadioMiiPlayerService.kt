@@ -6,16 +6,22 @@ import android.os.Bundle
 import android.os.Process
 import android.os.SystemClock
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.extractor.metadata.icy.IcyInfo
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
@@ -27,9 +33,11 @@ import com.radiomii.data.player.IcyMetadataHolder
 import com.radiomii.data.player.PlaybackCommands
 import com.radiomii.data.player.PlaybackStateHolder
 import com.radiomii.data.player.toMediaItem
+import com.radiomii.data.player.toStation
 import com.radiomii.data.prefs.SettingsDataStore
 import com.radiomii.data.remote.NetworkMonitor
 import com.radiomii.data.repository.FavoritesRepository
+import com.radiomii.data.repository.StationRepository
 import com.radiomii.domain.error.GlobalError
 import com.radiomii.domain.error.GlobalErrorManager
 import com.radiomii.domain.model.IcyMetadata
@@ -44,6 +52,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+// Owns playback: the player, the active station, retries, the sleep timer and the news schedule.
+// The app only sends requests through its MediaController, so that all of this keeps working
+// without the UI.
 @OptIn(UnstableApi::class)
 @AndroidEntryPoint
 class RadioMiiPlayerService : MediaSessionService() {
@@ -51,6 +62,7 @@ class RadioMiiPlayerService : MediaSessionService() {
     @Inject lateinit var metadataHolder: IcyMetadataHolder
     @Inject lateinit var settingsDataStore: SettingsDataStore
     @Inject lateinit var favoritesRepository: FavoritesRepository
+    @Inject lateinit var stationRepository: StationRepository
     @Inject lateinit var playbackState: PlaybackStateHolder
     @Inject lateinit var networkMonitor: NetworkMonitor
     @Inject lateinit var globalErrorManager: GlobalErrorManager
@@ -58,15 +70,18 @@ class RadioMiiPlayerService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    // Playback logic lives here, so that it doesn't depend on the UI.
+    private lateinit var player: ExoPlayer
+    private lateinit var retry: StreamRetry
     private lateinit var sleepTimer: SleepTimer
     private lateinit var newsScheduler: NewsScheduler
-    private lateinit var retry: StreamRetry
+
+    // Latest favorites, for their custom names and icons.
+    private var favorites: List<Station> = emptyList()
 
     override fun onCreate() {
         super.onCreate()
 
-        val player = ExoPlayer.Builder(this)
+        player = ExoPlayer.Builder(this)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -75,7 +90,7 @@ class RadioMiiPlayerService : MediaSessionService() {
                 /* handleAudioFocus = */ true,
             )
             .setLoadControl(
-                androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                DefaultLoadControl.Builder()
                     .setBufferDurationsMs(
                         /* minBufferMs = */ 10_000,
                         /* maxBufferMs = */ 30_000,
@@ -92,88 +107,26 @@ class RadioMiiPlayerService : MediaSessionService() {
                     .setLoadErrorHandlingPolicy(StreamLoadErrorPolicy(networkMonitor::isConnected))
             )
             .build()
+        player.addListener(playerListener)
 
-        setUpPlaybackLogic(player)
-
-        // ICY metadata goes to the shared holder (MediaController doesn't reliably forward it).
-        // Also update MediaSession metadata so the OS notification shows track info.
-        player.addListener(object : Player.Listener {
-            override fun onMetadata(metadata: Metadata) {
-                for (i in 0 until metadata.length()) {
-                    val entry = metadata[i]
-                    if (entry is IcyInfo) {
-                        val raw = entry.title ?: continue
-                        val parts = raw.split(" - ", limit = 2)
-                        val icyMeta = if (parts.size == 2)
-                            IcyMetadata(artist = parts[0].trim(), title = parts[1].trim(), rawTitle = raw)
-                        else IcyMetadata(rawTitle = raw)
-
-                        metadataHolder.update(icyMeta)
-
-                        // replaceMediaItem() swaps only the metadata, playback is not interrupted.
-                        if (player.mediaItemCount > 0) {
-                            val current = player.getMediaItemAt(0)
-                            val updatedMeta = current.mediaMetadata.buildUpon()
-                                .setArtist(if (parts.size == 2) parts[0].trim() else raw)
-                                .setSubtitle(if (parts.size == 2) parts[1].trim() else null)
-                                .build()
-                            player.replaceMediaItem(
-                                0,
-                                current.buildUpon().setMediaMetadata(updatedMeta).build()
-                            )
-                        }
-                        return
-                    }
-                }
-            }
-        })
-
-        val activityIntent = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-
-        mediaSession = MediaSession.Builder(this, player)
-            .setSessionActivity(activityIntent)
-            .setCallback(sessionCallback)
-            .build()
-    }
-
-    private fun setUpPlaybackLogic(player: ExoPlayer) {
+        // Created here rather than at declaration, as they need the injected fields.
+        // Their callbacks only run later, so the order doesn't matter.
         retry = StreamRetry(
             scope = serviceScope,
             isConnected = networkMonitor::isConnected,
             awaitConnection = networkMonitor::awaitConnection,
-            restart = {
-                playbackState.activeStation.value?.let { player.start(it) }
-            },
+            restart = ::restartStream,
             setWaiting = { playbackState.isWaitingForNetwork.value = it },
-            onOffline = { globalErrorManager.emitError(GlobalError.NO_INTERNET) },
-            onPlaybackFailed = {
-                globalErrorManager.emitError(GlobalError.PLAYBACK_ERROR)
-                sleepTimer.onInterrupted()
-            },
+            onOffline = { showIfVisible(GlobalError.CONNECTION_LOST) },
+            onPlaybackFailed = ::onStreamFailed,
             onReconnectExpired = { sleepTimer.onInterrupted() },
             clock = SystemClock::elapsedRealtime,
         )
-
         sleepTimer = SleepTimer(
             scope = serviceScope,
             state = playbackState.sleepTimer,
-            onExpired = {
-                retry.cancel()
-                player.stop()
-            },
+            onExpired = ::onSleepTimerExpired,
         )
-        serviceScope.launch {
-            val minutes = settingsDataStore.sleepTimerMinutesFlow.first()
-            val cancelOnStop = settingsDataStore.sleepTimerCancelOnStopFlow.first()
-            playbackState.sleepTimer.update {
-                it.copy(selectedMinutes = minutes, cancelOnStop = cancelOnStop)
-            }
-        }
-
         newsScheduler = NewsScheduler(
             scope = serviceScope,
             settings = settingsDataStore.settingsFlow,
@@ -181,36 +134,97 @@ class RadioMiiPlayerService : MediaSessionService() {
             isPlayingNews = playbackState.isPlayingNews,
             currentStation = { playbackState.activeStation.value },
             isPlaying = { player.isPlaying },
-            switchTo = { switchStation(player, it) },
+            switchTo = ::switchToNews,
         )
 
-        player.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (isPlaying) retry.onPlaying()
-            }
+        restoreState()
 
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) sleepTimer.onInterrupted()
-            }
+        mediaSession = MediaSession.Builder(this, player)
+            .setSessionActivity(
+                PendingIntent.getActivity(
+                    this, 0,
+                    Intent(this, MainActivity::class.java),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            )
+            .setCallback(sessionCallback)
+            .build()
+    }
 
-            override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
-                if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
-                    sleepTimer.onInterrupted()
-                }
+    private fun restoreState() {
+        serviceScope.launch {
+            val minutes = settingsDataStore.sleepTimerMinutesFlow.first()
+            val cancelOnStop = settingsDataStore.sleepTimerCancelOnStopFlow.first()
+            playbackState.sleepTimer.update {
+                it.copy(selectedMinutes = minutes, cancelOnStop = cancelOnStop)
             }
-
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                // Any externally triggered pause (notification action, headphones unplugged,
-                // audio focus loss) must cancel a pending error retry —
-                // otherwise playback resumes on its own once the backoff delay elapses.
-                if (!playWhenReady) {
-                    retry.cancel()
-                    sleepTimer.onInterrupted()
-                }
+        }
+        // The last station is shown again, but not played.
+        serviceScope.launch {
+            val saved = settingsDataStore.activeStationFlow.first() ?: return@launch
+            if (playbackState.activeStation.value == null) {
+                playbackState.activeStation.value = withFavoriteData(saved)
             }
+        }
+        serviceScope.launch {
+            favoritesRepository.favoritesFlow.collect {
+                favorites = it
+                refreshActiveStation()
+            }
+        }
+    }
 
-            override fun onPlayerError(error: PlaybackException) = retry.onError()
-        })
+    // ─── Starting and stopping ──────────────────────────────────────────────
+
+    // The user chose this station, or resumed it with an empty playlist.
+    private fun onUserStart(station: Station): MediaItem {
+        val previous = playbackState.activeStation.value
+        if (previous?.stationuuid != station.stationuuid && isBusy()) sleepTimer.onInterrupted()
+        onUserInteraction()
+        setActiveStation(station)
+        // Custom streams only exist on this device.
+        if (!station.isCustom) {
+            serviceScope.launch { stationRepository.reportClick(station.stationuuid) }
+        }
+        return checkNotNull(playbackState.activeStation.value).toMediaItem()
+    }
+
+    // Any play, pause or stop request ends news mode and a pending retry.
+    private fun onUserInteraction() {
+        newsScheduler.cancelNewsMode()
+        retry.reset()
+    }
+
+    private fun onUserStop() {
+        onUserInteraction()
+        sleepTimer.onInterrupted()
+        metadataHolder.clear()
+    }
+
+    // Station switch by the news schedule, which doesn't count as a user action.
+    private fun switchToNews(station: Station) {
+        if (!networkMonitor.isConnected()) {
+            showIfVisible(GlobalError.NO_INTERNET)
+            return
+        }
+        retry.reset()
+        setActiveStation(station)
+        player.start(checkNotNull(playbackState.activeStation.value))
+    }
+
+    private fun restartStream() {
+        playbackState.activeStation.value?.let { player.start(it) }
+    }
+
+    private fun onStreamFailed() {
+        globalErrorManager.emitError(GlobalError.PLAYBACK_ERROR)
+        sleepTimer.onInterrupted()
+    }
+
+    private fun onSleepTimerExpired() {
+        // A pending reconnect must not resume playback afterwards.
+        retry.cancel()
+        player.stop()
     }
 
     private fun Player.start(station: Station) {
@@ -219,18 +233,109 @@ class RadioMiiPlayerService : MediaSessionService() {
         play()
     }
 
-    // Automatic station switch (scheduled news).
-    private fun switchStation(player: Player, station: Station) {
-        if (!networkMonitor.isConnected()) {
-            globalErrorManager.emitError(GlobalError.NO_INTERNET)
-            return
-        }
-        retry.reset()
-        playbackState.activeStation.value = station
+    private fun isBusy(): Boolean =
+        player.isPlaying || playbackState.isWaitingForNetwork.value ||
+                (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING)
+
+    // ─── Active station ─────────────────────────────────────────────────────
+
+    private fun setActiveStation(station: Station) {
+        val active = withFavoriteData(station)
+        playbackState.activeStation.value = active
         metadataHolder.clear()
-        serviceScope.launch { settingsDataStore.setActiveStation(station) }
-        player.start(station)
+        serviceScope.launch { settingsDataStore.setActiveStation(active) }
     }
+
+    // A station started from the search lacks the user's name and icon of the favorite.
+    private fun withFavoriteData(station: Station): Station {
+        val favorite = favorites.firstOrNull { it.stationuuid == station.stationuuid } ?: return station
+        return station.copy(customName = favorite.customName, favicon = favorite.favicon)
+    }
+
+    // Applies a renamed favorite or a new icon to the active station and the notification.
+    private fun refreshActiveStation() {
+        val active = playbackState.activeStation.value ?: return
+        val updated = withFavoriteData(active)
+        if (updated == active) return
+        playbackState.activeStation.value = updated
+        serviceScope.launch { settingsDataStore.setActiveStation(updated) }
+
+        if (player.mediaItemCount == 0) return
+        val current = player.getMediaItemAt(0)
+        if (current.mediaId != updated.stationuuid) return
+        val metadata = current.mediaMetadata.buildUpon()
+            .setTitle(updated.displayName)
+            .setArtworkUri(updated.favicon.takeIf { it.isNotBlank() }?.toUri())
+            .build()
+        player.replaceMediaItem(0, current.buildUpon().setMediaMetadata(metadata).build())
+    }
+
+    // ─── Errors ─────────────────────────────────────────────────────────────
+
+    // Connection notices are only useful right away; queued up they'd show long after the fact.
+    private fun showIfVisible(error: GlobalError) {
+        if (ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            globalErrorManager.emitError(error)
+        }
+    }
+
+    // ─── Player events ──────────────────────────────────────────────────────
+
+    private val playerListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) retry.onPlaying()
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_ENDED) sleepTimer.onInterrupted()
+        }
+
+        override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+            if (playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) {
+                sleepTimer.onInterrupted()
+            }
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // Any pause (notification action, headphones unplugged, audio focus loss) must cancel
+            // a pending retry, otherwise playback resumes on its own once the delay elapses.
+            if (!playWhenReady) {
+                retry.cancel()
+                sleepTimer.onInterrupted()
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) = retry.onError()
+
+        // ICY metadata goes to the shared holder (MediaController doesn't reliably forward it).
+        // Also update MediaSession metadata so the OS notification shows track info.
+        override fun onMetadata(metadata: Metadata) {
+            for (i in 0 until metadata.length()) {
+                val entry = metadata[i]
+                if (entry !is IcyInfo) continue
+                val raw = entry.title ?: continue
+                val parts = raw.split(" - ", limit = 2)
+                val icyMeta = if (parts.size == 2)
+                    IcyMetadata(artist = parts[0].trim(), title = parts[1].trim(), rawTitle = raw)
+                else IcyMetadata(rawTitle = raw)
+
+                metadataHolder.update(icyMeta)
+
+                // replaceMediaItem() swaps only the metadata, playback is not interrupted.
+                if (player.mediaItemCount > 0) {
+                    val current = player.getMediaItemAt(0)
+                    val updatedMeta = current.mediaMetadata.buildUpon()
+                        .setArtist(if (parts.size == 2) parts[0].trim() else raw)
+                        .setSubtitle(if (parts.size == 2) parts[1].trim() else null)
+                        .build()
+                    player.replaceMediaItem(0, current.buildUpon().setMediaMetadata(updatedMeta).build())
+                }
+                return
+            }
+        }
+    }
+
+    // ─── Session ────────────────────────────────────────────────────────────
 
     private val sessionCallback = object : MediaSession.Callback {
         // Only this app may send the custom commands.
@@ -249,6 +354,45 @@ class RadioMiiPlayerService : MediaSessionService() {
                 .build()
         }
 
+        // Covers the app, the notification and media buttons alike.
+        override fun onPlayerCommandRequest(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            playerCommand: Int,
+        ): Int {
+            when (playerCommand) {
+                Player.COMMAND_PLAY_PAUSE -> onUserInteraction()
+                Player.COMMAND_STOP -> onUserStop()
+            }
+            return super.onPlayerCommandRequest(session, controller, playerCommand)
+        }
+
+        override fun onSetMediaItems(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long,
+        ): ListenableFuture<MediaItemsWithStartPosition> {
+            val station = mediaItems.singleOrNull()?.toStation()
+                ?: return super.onSetMediaItems(session, controller, mediaItems, startIndex, startPositionMs)
+            return Futures.immediateFuture(
+                MediaItemsWithStartPosition(listOf(onUserStart(station)), 0, C.TIME_UNSET)
+            )
+        }
+
+        // Play with an empty playlist, e.g. after a stop or from a Bluetooth device.
+        override fun onPlaybackResumption(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            isForPlayback: Boolean,
+        ): ListenableFuture<MediaItemsWithStartPosition> {
+            val station = playbackState.activeStation.value
+                ?: return Futures.immediateFailedFuture(UnsupportedOperationException("No station"))
+            val item = if (isForPlayback) onUserStart(station) else station.toMediaItem()
+            return Futures.immediateFuture(MediaItemsWithStartPosition(listOf(item), 0, C.TIME_UNSET))
+        }
+
         override fun onCustomCommand(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
@@ -256,11 +400,6 @@ class RadioMiiPlayerService : MediaSessionService() {
             args: Bundle,
         ): ListenableFuture<SessionResult> {
             when (customCommand.customAction) {
-                PlaybackCommands.USER_ACTION -> {
-                    newsScheduler.cancelNewsMode()
-                    retry.reset()
-                }
-                PlaybackCommands.INTERRUPTED -> sleepTimer.onInterrupted()
                 PlaybackCommands.SLEEP_TIMER_START -> {
                     val minutes = args.getInt(PlaybackCommands.ARG_MINUTES)
                     val cancelOnStop = args.getBoolean(PlaybackCommands.ARG_CANCEL_ON_STOP)
@@ -281,7 +420,6 @@ class RadioMiiPlayerService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val player = mediaSession?.player ?: return
         if (!player.playWhenReady || player.mediaItemCount == 0) {
             stopSelf()
             return
@@ -304,11 +442,9 @@ class RadioMiiPlayerService : MediaSessionService() {
         sleepTimer.reset()
         playbackState.isPlayingNews.value = false
         serviceScope.cancel()
-        mediaSession?.run {
-            player.release()
-            release()
-        }
+        mediaSession?.release()
         mediaSession = null
+        player.release()
         super.onDestroy()
     }
 }

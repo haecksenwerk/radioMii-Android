@@ -225,4 +225,16 @@
     <string name="link_open_error">Der Link konnte nicht geöffnet werden</string>
     <string name="dialog_favorites_limit_title">Favoriten voll</string>
     <string name="dialog_favorites_limit_message">Der Sender wurde nicht hinzugefügt: Das Limit von 500 Favoriten ist erreicht.</string>
+    <string name="dialog_connection_lost_title">Verbindung unterbrochen</string>
+    <string name="dialog_connection_lost_message">Die Wiedergabe startet automatisch wieder, sobald das Netz zurück ist (bis zu 5 Minuten lang).</string>
+    <!-- Accessibility descriptions -->
+    <string name="a11y_dismiss">Schließen</string>
+    <string name="a11y_clear_input">Eingabe löschen</string>
+    <string name="a11y_drag_to_reorder">Zum Sortieren ziehen</string>
+    <string name="a11y_news_station">Nachrichtensender</string>
+    <string name="a11y_add_favorite">Zu Favoriten hinzufügen</string>
+    <string name="a11y_remove_favorite">Aus Favoriten entfernen</string>
+    <string name="a11y_skip_news">Nachrichten überspringen</string>
+    <string name="a11y_sort_by_name">Nach Name sortieren</string>
+    <string name="a11y_sort_by_station_count">Nach Anzahl der Sender sortieren</string>
 </resources>

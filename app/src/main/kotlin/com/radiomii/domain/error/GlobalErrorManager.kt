@@ -5,6 +5,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 enum class GlobalError {
     NO_INTERNET,
+    // Lost during playback; the player reconnects by itself.
+    CONNECTION_LOST,
     SERVER_UNREACHABLE,
     PLAYBACK_ERROR,
     FAVORITES_CORRUPTED,

@@ -108,25 +108,16 @@ class NowPlayingViewModel @Inject constructor(
         }
     }
 
-    /** Persists the chosen favicon URL and updates the in-memory active station immediately. */
+    /** Persists the chosen favicon URL; the player service applies it to the active station. */
     fun applyFaviconChoice(faviconUrl: String) {
         val station = activeStation.value ?: return
         viewModelScope.launch {
             favoritesRepository.updateFavicon(station.stationuuid, faviconUrl)
-            playerController.updateStationFavicon(faviconUrl)
         }
         _iconSearchState.value = IconSearchState.Idle
     }
 
-    /** Persists a custom display name and updates the in-memory active station so NowPlayingBar / Sheet react immediately. */
-    fun updateStationName(stationUuid: String, customName: String?) {
-        viewModelScope.launch {
-            favoritesRepository.updateStationName(stationUuid, customName)
-        }
-        if (activeStation.value?.stationuuid == stationUuid) {
-            playerController.updateStationName(customName)
-        }
-    }    /** Resets the icon search state (e.g. when dialog is dismissed). */
+    /** Resets the icon search state (e.g. when dialog is dismissed). */
     fun resetIconSearch() {
         _iconSearchState.value = IconSearchState.Idle
     }

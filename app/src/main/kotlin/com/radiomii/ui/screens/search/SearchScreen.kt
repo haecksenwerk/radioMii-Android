@@ -1,6 +1,5 @@
 package com.radiomii.ui.screens.search
 
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -22,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -166,7 +166,7 @@ fun SearchScreen(
                                     viewModel.search("", settings.searchOptions.copy(searchMode = searchMode))
                                 }
                             }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.a11y_clear_input))
                             }
                         }
                     },
@@ -243,7 +243,7 @@ fun SearchScreen(
                         IconButton(onClick = { scope.launch { appViewModel.setSearchHintShown(true) } }) {
                             Icon(
                                 Icons.Default.Close,
-                                contentDescription = "Dismiss",
+                                contentDescription = stringResource(R.string.a11y_dismiss),
                                 modifier = Modifier.size(18.dp),
                             )
                         }

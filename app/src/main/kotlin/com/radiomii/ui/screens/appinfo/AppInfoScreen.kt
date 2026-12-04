@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -173,7 +174,7 @@ fun AppInfoScreen(
 @Composable
 private fun InfoRow(
     icon: ImageVector? = null,
-    painter: androidx.compose.ui.graphics.painter.Painter? = null,
+    painter: Painter? = null,
     label: String,
     value: String
 ) {

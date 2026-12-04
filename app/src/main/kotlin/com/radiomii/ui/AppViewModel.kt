@@ -111,14 +111,6 @@ class AppViewModel @Inject constructor(
                 }
             }
         }
-
-        viewModelScope.launch {
-            // Restore last active station without auto-playing
-            val savedStation = settingsDataStore.activeStationFlow.first()
-            if (playerController.activeStation.value == null && savedStation != null) {
-                playerController.restoreStation(savedStation)
-            }
-        }
     }
 
     fun play(station: Station) = playerController.playStation(station)

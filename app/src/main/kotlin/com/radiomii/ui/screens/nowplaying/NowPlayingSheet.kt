@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -213,7 +214,7 @@ fun NowPlayingSheet(
                             IconButton(onClick = { viewModel.toggleFavorite() }) {
                                 Icon(
                                     imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                    contentDescription = if (isFavorite) "Remove favorite" else "Add favorite",
+                                    contentDescription = stringResource(if (isFavorite) R.string.a11y_remove_favorite else R.string.a11y_add_favorite),
                                     tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                 )
                             }
@@ -332,7 +333,7 @@ fun NowPlayingSheet(
                     Text(
                         text = station?.displayName ?: stringResource(R.string.common_live_radio),
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Start,
                         maxLines = 1,
                         modifier = Modifier.fillMaxWidth()
@@ -414,7 +415,7 @@ fun NowPlayingSheet(
                             } else if (showSkipButton) {
                                 Icon(
                                     imageVector = Icons.Default.SkipNext,
-                                    contentDescription = "Skip news",
+                                    contentDescription = stringResource(R.string.a11y_skip_news),
                                     modifier = Modifier.size(48.dp),
                                 )
                             } else {

@@ -51,6 +51,7 @@ fun RadioMiiApp() {
                         stringResource(
                             when (error) {
                                 GlobalError.NO_INTERNET -> R.string.dialog_no_internet_title
+                                GlobalError.CONNECTION_LOST -> R.string.dialog_connection_lost_title
                                 GlobalError.SERVER_UNREACHABLE -> R.string.dialog_server_unreachable_title
                                 GlobalError.PLAYBACK_ERROR -> R.string.dialog_playback_error_title
                                 GlobalError.FAVORITES_CORRUPTED -> R.string.dialog_favorites_corrupted_title
@@ -64,6 +65,7 @@ fun RadioMiiApp() {
                         stringResource(
                             when (error) {
                                 GlobalError.NO_INTERNET -> R.string.dialog_no_internet_message
+                                GlobalError.CONNECTION_LOST -> R.string.dialog_connection_lost_message
                                 GlobalError.SERVER_UNREACHABLE -> R.string.dialog_server_unreachable_message
                                 GlobalError.PLAYBACK_ERROR -> R.string.dialog_playback_error_message
                                 GlobalError.FAVORITES_CORRUPTED -> R.string.dialog_favorites_corrupted_message

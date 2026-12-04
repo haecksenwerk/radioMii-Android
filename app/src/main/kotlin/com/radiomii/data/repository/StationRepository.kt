@@ -3,11 +3,13 @@ package com.radiomii.data.repository
 import com.radiomii.data.remote.FailoverInterceptor
 import com.radiomii.data.remote.RadioBrowserService
 import com.radiomii.data.remote.ServerDiscovery
+import com.radiomii.data.remote.dto.VoteResultDto
 import com.radiomii.data.remote.dto.toDomain
 import com.radiomii.domain.model.Country
 import com.radiomii.domain.model.SearchOptions
 import com.radiomii.domain.model.SearchMode
 import com.radiomii.domain.model.Station
+import com.radiomii.util.runCatchingCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -36,6 +38,8 @@ class StationRepository @Inject constructor(
                 .addInterceptor(FailoverInterceptor(serverDiscovery))
                 .connectTimeout(10, TimeUnit.SECONDS)
                 .readTimeout(15, TimeUnit.SECONDS)
+                // Bounds a whole request including the failover attempts, e.g. for the splash screen.
+                .callTimeout(25, TimeUnit.SECONDS)
                 .build()
         )
         .addConverterFactory(
@@ -102,15 +106,15 @@ class StationRepository @Inject constructor(
     }
 
 
-    suspend fun vote(uuid: String): Result<com.radiomii.data.remote.dto.VoteResultDto> =
+    suspend fun vote(uuid: String): Result<VoteResultDto> =
         withContext(Dispatchers.IO) {
-            runCatching { service.voteForStation(uuid) }
+            runCatchingCancellable { service.voteForStation(uuid) }
         }
 
     // Counts a click for the station. Best effort: playback doesn't depend on it.
     suspend fun reportClick(uuid: String) {
         withContext(Dispatchers.IO) {
-            runCatching { service.logStationClick(uuid) }
+            runCatchingCancellable { service.logStationClick(uuid) }
         }
     }
 }
