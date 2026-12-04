@@ -143,6 +143,8 @@ fun SettingsScreen(
                 stringResource(R.string.favorites_merged, event.added, event.skipped)
             is ImportExportEvent.SaveError -> strFavoritesSaveError
             is ImportExportEvent.LoadError -> strFavoritesLoadError
+            is ImportExportEvent.LoadErrorNewerVersion ->
+                stringResource(R.string.favorites_load_error_newer_version)
         }
     }
     LaunchedEffect(importExportText) {

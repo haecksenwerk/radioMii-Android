@@ -10,7 +10,11 @@ import com.radiomii.domain.model.SearchOptions
 import com.radiomii.domain.model.SearchMode
 import com.radiomii.domain.model.Station
 import com.radiomii.util.runCatchingCancellable
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -38,7 +42,7 @@ class StationRepository @Inject constructor(
                 .addInterceptor(FailoverInterceptor(serverDiscovery))
                 .connectTimeout(10, TimeUnit.SECONDS)
                 .readTimeout(15, TimeUnit.SECONDS)
-                // Bounds a whole request including the failover attempts, e.g. for the splash screen.
+                // Bounds a whole request including the failover attempts.
                 .callTimeout(25, TimeUnit.SECONDS)
                 .build()
         )
@@ -48,27 +52,38 @@ class StationRepository @Inject constructor(
         .build()
         .create(RadioBrowserService::class.java)
 
-    private var initialCache: Pair<SearchRequestKey, List<Station>>? = null
+    // Outlives the screens, so that a preload isn't cancelled when the first one goes away.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    private data class SearchRequestKey(
-        val searchTerm: String,
-        val options: SearchOptions
-    )
+    // The start page loaded at app start; the search screen takes it over.
+    @Volatile private var startPage: Pair<SearchOptions, Deferred<List<Station>>>? = null
+
+    // Starts loading the first page of the default search, the one the search screen opens with.
+    // The result also tells whether the server is reachable.
+    fun preloadStartPage(options: SearchOptions): Deferred<List<Station>> =
+        scope.async { fetch(offset = 0, searchTerm = "", options = options) }
+            .also { startPage = options to it }
 
     suspend fun searchStations(
         offset: Int,
         searchTerm: String,
         options: SearchOptions,
-    ): List<Station> = withContext(Dispatchers.IO) {
-        if (offset == 0) {
-            val key = SearchRequestKey(searchTerm, options)
-            val cached = initialCache
-            if (cached != null && cached.first == key) {
-                initialCache = null // Consume once
-                return@withContext cached.second
-            }
+    ): List<Station> {
+        val preloaded = startPage
+        if (offset == 0 && searchTerm.isEmpty() && preloaded?.first == options) {
+            // Used once: later searches should get fresh results.
+            startPage = null
+            // A failed preload is retried below.
+            runCatchingCancellable { preloaded.second.await() }.onSuccess { return it }
         }
+        return fetch(offset, searchTerm, options)
+    }
 
+    private suspend fun fetch(
+        offset: Int,
+        searchTerm: String,
+        options: SearchOptions,
+    ): List<Station> = withContext(Dispatchers.IO) {
         val term = searchTerm.trim().lowercase()
         val name = if (options.searchMode == SearchMode.NAME && term.isNotEmpty()) term else null
         val tag = if (options.searchMode == SearchMode.TAG && term.isNotEmpty()) term else null
@@ -77,7 +92,7 @@ class StationRepository @Inject constructor(
             options.isHttpsOnly -> "true"
             else -> null
         }
-        val result = service.searchStations(
+        service.searchStations(
             name = name,
             tag = tag,
             countrycode = countryCode,
@@ -89,12 +104,6 @@ class StationRepository @Inject constructor(
             limit = PAGE_SIZE,
             offset = offset,
         ).map { it.toDomain() }
-
-        if (offset == 0) {
-            initialCache = SearchRequestKey(searchTerm, options) to result
-        }
-
-        result
     }
 
 

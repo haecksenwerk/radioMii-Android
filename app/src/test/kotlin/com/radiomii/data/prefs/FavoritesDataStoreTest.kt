@@ -146,6 +146,32 @@ class FavoritesDataStoreTest {
     }
 
     @Test
+    fun `reorderFavorites puts all stations in the given order`() = testScope.runTest {
+        listOf("a", "b", "c").forEach { store.addFavorite(station(it)) }
+        store.reorderFavorites(listOf("c", "a", "b"))
+        assertEquals(listOf("c", "a", "b"), store.favoritesFlow.first().map { it.stationuuid })
+    }
+
+    @Test
+    fun `reorderFavorites of a subset keeps the other stations in place`() = testScope.runTest {
+        listOf("a", "x", "b", "y", "c").forEach { store.addFavorite(station(it)) }
+        // A filter group with a, b and c, shown and dragged without x and y.
+        store.reorderFavorites(listOf("c", "b", "a"))
+        assertEquals(listOf("c", "x", "b", "y", "a"), store.favoritesFlow.first().map { it.stationuuid })
+    }
+
+    @Test
+    fun `reorderFavorites keeps stored data and ignores unknown or removed stations`() = testScope.runTest {
+        listOf("a", "b").forEach { store.addFavorite(station(it)) }
+        store.updateStationName("a", "Renamed")
+        // The UI list may be older than the store and mention a station removed meanwhile.
+        store.reorderFavorites(listOf("gone", "b", "a"))
+        val stations = store.favoritesFlow.first()
+        assertEquals(listOf("b", "a"), stations.map { it.stationuuid })
+        assertEquals("Renamed", stations.last().customName)
+    }
+
+    @Test
     fun `reorderFilters persists new order`() = testScope.runTest {
         store.createFilter("A")
         store.createFilter("B")

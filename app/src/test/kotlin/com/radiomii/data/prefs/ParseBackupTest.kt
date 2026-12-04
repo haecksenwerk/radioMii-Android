@@ -29,6 +29,23 @@ class ParseBackupTest {
     }
 
     @Test
+    fun `exports carry the format version`() {
+        assertTrue(""""version":$FAVORITES_FORMAT_VERSION""" in encode(FavoritesData()))
+    }
+
+    @Test
+    fun `accepts a backup from before versioning`() {
+        val result = parseBackup(json, """{"stations": [{"stationuuid": "a", "url": "http://x"}]}""")
+        assertEquals(listOf("a"), result.data.stations.map { it.stationuuid })
+    }
+
+    @Test
+    fun `rejects a backup from a newer app version`() {
+        val newer = """{"version": ${FAVORITES_FORMAT_VERSION + 1}, "stations": []}"""
+        assertTrue(runCatching { parseBackup(json, newer) }.exceptionOrNull() is NewerBackupVersionException)
+    }
+
+    @Test
     fun `accepts the legacy station list`() {
         val result = parseBackup(json, """[{"stationuuid": "a", "url": "http://x"}]""")
         assertEquals(listOf("a"), result.data.stations.map { it.stationuuid })

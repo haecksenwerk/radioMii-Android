@@ -53,6 +53,7 @@
     <string name="favorites_merged">%1$d Sender hinzugefügt, %2$d übersprungen</string>
     <string name="favorites_save_error">Favoriten konnten nicht gesichert werden</string>
     <string name="favorites_load_error">Favoriten konnten nicht geladen werden</string>
+    <string name="favorites_load_error_newer_version">Diese Sicherung stammt von einer neueren radioMii-Version. Bitte aktualisiere die App, um sie zu laden.</string>
 
     <!-- Settings – Search Options -->
     <string name="settings_search_min_bitrate">Mindestbitrate (KB/s)</string>

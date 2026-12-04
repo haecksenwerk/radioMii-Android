@@ -53,6 +53,7 @@
     <string name="favorites_merged">%1$d станции са добавени, %2$d са пропуснати</string>
     <string name="favorites_save_error">Неуспешен запис на любими</string>
     <string name="favorites_load_error">Неуспешно зареждане на любими</string>
+    <string name="favorites_load_error_newer_version">Този архив е от по-нова версия на radioMii. Моля, обновете приложението, за да го заредите.</string>
 
     <!-- Settings – Search Options -->
     <string name="settings_search_min_bitrate">Минимален битрейт (KB/s)</string>

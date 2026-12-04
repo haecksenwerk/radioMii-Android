@@ -6,15 +6,14 @@ import com.radiomii.data.remote.FaviconFetcherService
 import com.radiomii.data.player.PlayerController
 import com.radiomii.data.repository.FavoritesRepository
 import com.radiomii.data.repository.StationRepository
+import com.radiomii.domain.model.Station
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -54,8 +53,7 @@ class NowPlayingViewModel @Inject constructor(
 
     val isPlayingNews = playerController.isPlayingNews
 
-    val favorites = favoritesRepository.favoritesFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val favorites: StateFlow<List<Station>> = favoritesRepository.favorites
 
     private val _voteEvent = MutableSharedFlow<VoteOutcome>()
     val voteEvent: SharedFlow<VoteOutcome> = _voteEvent.asSharedFlow()

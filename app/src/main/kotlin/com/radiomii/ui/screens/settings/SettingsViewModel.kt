@@ -7,6 +7,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.radiomii.data.prefs.FavoritesData
+import com.radiomii.data.prefs.NewerBackupVersionException
 import com.radiomii.data.prefs.SanitizedBackup
 import com.radiomii.data.prefs.parseBackup
 import com.radiomii.data.prefs.SettingsDataStore
@@ -42,6 +43,7 @@ sealed class ImportExportEvent {
     data class Merged(val added: Int, val skipped: Int) : ImportExportEvent()
     data object SaveError : ImportExportEvent()
     data object LoadError : ImportExportEvent()
+    data object LoadErrorNewerVersion : ImportExportEvent()
 }
 
 // A parsed backup waiting for the user to confirm that it replaces the current favorites.
@@ -198,7 +200,7 @@ class SettingsViewModel @Inject constructor(
                     _pendingImport.value = PendingImport(backup, currentCount = current.stations.size)
                 }
             }.onFailure {
-                _importExportMessage.value = ImportExportEvent.LoadError
+                _importExportMessage.value = loadErrorFor(it)
             }
         }
     }
@@ -229,10 +231,14 @@ class SettingsViewModel @Inject constructor(
                     skipped = result.skipped + backup.dropped,
                 )
             }.onFailure {
-                _importExportMessage.value = ImportExportEvent.LoadError
+                _importExportMessage.value = loadErrorFor(it)
             }
         }
     }
+
+    private fun loadErrorFor(error: Throwable): ImportExportEvent =
+        if (error is NewerBackupVersionException) ImportExportEvent.LoadErrorNewerVersion
+        else ImportExportEvent.LoadError
 
     private suspend fun readFavoritesFile(uri: Uri): Result<SanitizedBackup> =
         withContext(Dispatchers.IO) {

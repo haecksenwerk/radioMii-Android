@@ -53,6 +53,7 @@
     <string name="favorites_merged">%1$d stazioni aggiunte, %2$d ignorate</string>
     <string name="favorites_save_error">Impossibile salvare i preferiti</string>
     <string name="favorites_load_error">Impossibile caricare i preferiti</string>
+    <string name="favorites_load_error_newer_version">Questo backup proviene da una versione più recente di radioMii. Aggiorna l\'app per caricarlo.</string>
 
     <!-- Impostazioni – Opzioni ricerca -->
     <string name="settings_search_min_bitrate">Bitrate minimo (KB/s)</string>

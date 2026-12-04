@@ -10,14 +10,13 @@ import com.radiomii.domain.model.IcyMetadata
 import com.radiomii.domain.model.ScheduledNews
 import com.radiomii.domain.model.SearchOptions
 import com.radiomii.domain.model.SleepTimerState
-import com.radiomii.domain.model.StartupState
 import com.radiomii.domain.model.Station
 import com.radiomii.domain.error.GlobalErrorManager
 import com.radiomii.domain.error.GlobalError
 import com.radiomii.data.remote.NetworkMonitor
 import com.radiomii.data.repository.StationRepository
+import com.radiomii.util.runCatchingCancellable
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -36,9 +35,6 @@ class AppViewModel @Inject constructor(
     private val networkMonitor: NetworkMonitor,
     private val globalErrorManager: GlobalErrorManager,
 ) : ViewModel() {
-
-    private val _startupState = MutableStateFlow(StartupState.INITIALIZING)
-    val startupState: StateFlow<StartupState> = _startupState
 
     val globalErrorEvent = globalErrorManager.errorEvent
 
@@ -87,29 +83,24 @@ class AppViewModel @Inject constructor(
         initialValue = false,
     )
 
-    // Eagerly started so the result is ready before the first UI subscriber arrives.
-    val hasFavorites: StateFlow<Boolean?> = favoritesRepository.favoritesFlow.map { it.isNotEmpty() }.stateIn(
+    // Null until the favorites are loaded; the splash screen waits for that.
+    val hasFavorites: StateFlow<Boolean?> = favoritesRepository.data.map { it?.stations?.isNotEmpty() }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
         initialValue = null,
     )
 
+    // Checks the connection in the background; the app is usable meanwhile, e.g. for favorites.
+    // The loaded page is handed to the search screen.
     init {
         viewModelScope.launch {
-            _startupState.value = StartupState.LOADING
             if (!networkMonitor.isConnected()) {
-                _startupState.value = StartupState.ERROR_NO_INTERNET
                 globalErrorManager.emitError(GlobalError.NO_INTERNET)
-            } else {
-                try {
-                    val searchOptions = settingsDataStore.settingsFlow.first().searchOptions
-                    stationRepository.searchStations(0, "", searchOptions)
-                    _startupState.value = StartupState.SUCCESS
-                } catch (_: Exception) {
-                    _startupState.value = StartupState.ERROR_SERVER_UNREACHABLE
-                    globalErrorManager.emitError(GlobalError.SERVER_UNREACHABLE)
-                }
+                return@launch
             }
+            val searchOptions = settingsDataStore.settingsFlow.first().searchOptions
+            runCatchingCancellable { stationRepository.preloadStartPage(searchOptions).await() }
+                .onFailure { globalErrorManager.emitError(GlobalError.SERVER_UNREACHABLE) }
         }
     }
 

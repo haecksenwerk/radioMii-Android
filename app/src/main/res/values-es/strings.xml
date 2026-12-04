@@ -53,6 +53,7 @@
     <string name="favorites_merged">%1$d emisoras añadidas, %2$d omitidas</string>
     <string name="favorites_save_error">No se han podido guardar los favoritos</string>
     <string name="favorites_load_error">No se han podido cargar los favoritos</string>
+    <string name="favorites_load_error_newer_version">Esta copia de seguridad procede de una versión más reciente de radioMii. Actualiza la app para cargarla.</string>
 
     <!-- Settings – Search Options -->
     <string name="settings_search_min_bitrate">Tasa de bits mínima (KB/s)</string>

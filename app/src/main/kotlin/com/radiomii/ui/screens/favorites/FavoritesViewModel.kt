@@ -2,12 +2,11 @@ package com.radiomii.ui.screens.favorites
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.radiomii.data.prefs.FavoritesData
 import com.radiomii.data.repository.FavoritesRepository
 import com.radiomii.domain.model.Station
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -16,33 +15,18 @@ class FavoritesViewModel @Inject constructor(
     private val favoritesRepository: FavoritesRepository,
 ) : ViewModel() {
 
-    val favorites: StateFlow<List<Station>> = favoritesRepository.favoritesFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    val filterNames: StateFlow<List<String>> = favoritesRepository.filtersFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    val stationFilterMap: StateFlow<Map<String, List<String>>> = favoritesRepository.filterMapFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    // Stations, filters and assignments together, so that they always match.
+    // Null until loaded, which the screen must not show as "no favorites".
+    val data: StateFlow<FavoritesData?> = favoritesRepository.data
 
     fun removeFavorite(stationuuid: String) {
         viewModelScope.launch { favoritesRepository.removeFavorite(stationuuid) }
     }
 
-    fun reorderFavorites(reordered: List<Station>) {
-        viewModelScope.launch { favoritesRepository.reorderFavorites(reordered) }
-    }
-
-    // Reorders a filtered subset in-place within the full list,
-    // preserving positions of non-filtered stations.
-    fun reorderFavoritesSubset(reordered: List<Station>, fullList: List<Station>) {
-        viewModelScope.launch {
-            val reorderedIds = reordered.map { it.stationuuid }.toSet()
-            val slots = fullList.indices.filter { fullList[it].stationuuid in reorderedIds }
-            val merged = fullList.toMutableList()
-            slots.forEachIndexed { i, slot -> merged[slot] = reordered[i] }
-            favoritesRepository.reorderFavorites(merged)
-        }
+    // Saves the order of the shown stations: all favorites, or those of one filter group, whose
+    // order then changes only among their own slots.
+    fun saveOrder(reordered: List<Station>) {
+        viewModelScope.launch { favoritesRepository.reorderFavorites(reordered.map { it.stationuuid }) }
     }
 
     fun toggleStationFilter(stationuuid: String, filterName: String) {

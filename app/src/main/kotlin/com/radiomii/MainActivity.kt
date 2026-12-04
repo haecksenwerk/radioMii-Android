@@ -6,13 +6,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
-import com.radiomii.domain.model.StartupState
-import com.radiomii.ui.RadioMiiApp
 import com.radiomii.ui.AppViewModel
+import com.radiomii.ui.RadioMiiApp
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -24,20 +22,13 @@ class MainActivity : AppCompatActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        var isAppReady = false
+        // Waits only for local data, which decides the start screen. Network checks run later,
+        // so that favorites can be played right away even on a slow connection.
+        splashScreen.setKeepOnScreenCondition { appViewModel.hasFavorites.value == null }
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                appViewModel.startupState.collect { state ->
-                    val ready = state != StartupState.INITIALIZING && state != StartupState.LOADING
-                    if (ready && !isAppReady) {
-                        isAppReady = true
-                        reportFullyDrawn()
-                    }
-                }
-            }
+            appViewModel.hasFavorites.first { it != null }
+            reportFullyDrawn()
         }
-
-        splashScreen.setKeepOnScreenCondition { !isAppReady }
 
         enableEdgeToEdge()
         setContent {

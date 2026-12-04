@@ -6,15 +6,35 @@ import com.radiomii.data.prefs.MergeResult
 import com.radiomii.domain.error.GlobalError
 import com.radiomii.domain.error.GlobalErrorManager
 import com.radiomii.domain.model.Station
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class FavoritesRepository @Inject constructor(
+class FavoritesRepository internal constructor(
     private val store: FavoritesDataStore,
     private val globalErrorManager: GlobalErrorManager,
+    scope: CoroutineScope,
 ) {
+    @Inject constructor(store: FavoritesDataStore, globalErrorManager: GlobalErrorManager) :
+        this(store, globalErrorManager, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+
+    // Held for the app's lifetime, so that a screen gets the current data on its first frame
+    // instead of an empty placeholder (which would flash the "no favorites" page).
+    // Null until the file has been read, which happens during the splash screen.
+    val data: StateFlow<FavoritesData?> = store.dataFlow.stateIn(scope, SharingStarted.Eagerly, null)
+
+    // The stations alone, for screens that only mark favorites.
+    val favorites: StateFlow<List<Station>> =
+        data.map { it?.stations.orEmpty() }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+
     val favoritesFlow: Flow<List<Station>> = store.favoritesFlow
     val filtersFlow: Flow<List<String>> = store.filtersFlow
     val filterMapFlow: Flow<Map<String, List<String>>> = store.filterMapFlow
@@ -29,7 +49,7 @@ class FavoritesRepository @Inject constructor(
 
     suspend fun removeFavorite(uuid: String) = store.removeFavorite(uuid)
 
-    suspend fun reorderFavorites(stations: List<Station>) = store.reorderFavorites(stations)
+    suspend fun reorderFavorites(orderedUuids: List<String>) = store.reorderFavorites(orderedUuids)
 
     suspend fun updateFavicon(uuid: String, faviconUrl: String) =
         store.updateFavicon(uuid, faviconUrl)

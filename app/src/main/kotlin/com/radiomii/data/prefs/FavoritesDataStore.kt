@@ -25,9 +25,22 @@ import javax.inject.Singleton
 private const val MAX_FAVORITES = 500
 private const val MAX_FILTERS = 31
 
+// Version of the stored and exported format. Raise it whenever a field is renamed, removed or
+// changes its meaning, and handle older versions in parseBackup(). Adding a field doesn't need
+// a new version, as unknown keys are ignored.
+const val FAVORITES_FORMAT_VERSION = 1
+
+// A backup written by a newer app version, which this version may not read correctly.
+class NewerBackupVersionException(version: Int) :
+    IllegalArgumentException("Backup format $version is newer than $FAVORITES_FORMAT_VERSION")
+
 // Single container for all favorites data, used for both persistence and backup.
 @Serializable
 data class FavoritesData(
+    // Files without this key predate versioning and have the format of version 1.
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault
+    val version: Int = FAVORITES_FORMAT_VERSION,
     // Always written, even if empty: the import requires this key to recognize a backup.
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault
@@ -47,7 +60,9 @@ fun parseBackup(json: Json, text: String): SanitizedBackup {
         is JsonArray -> FavoritesData(stations = json.decodeFromJsonElement<List<Station>>(root))
         is JsonObject -> {
             require(root["stations"] is JsonArray) { "Not a favorites backup" }
-            json.decodeFromJsonElement<FavoritesData>(root)
+            json.decodeFromJsonElement<FavoritesData>(root).also {
+                if (it.version > FAVORITES_FORMAT_VERSION) throw NewerBackupVersionException(it.version)
+            }
         }
         else -> throw IllegalArgumentException("Not a favorites backup")
     }
@@ -73,7 +88,7 @@ private fun sanitize(data: FavoritesData): SanitizedBackup {
         .mapValues { (_, names) -> names.mapNotNull { filterNames[it.lowercase()] }.distinct() }
         .filterValues { it.isNotEmpty() }
     return SanitizedBackup(
-        data = FavoritesData(stations, filters, filterMap),
+        data = FavoritesData(stations = stations, filters = filters, filterMap = filterMap),
         dropped = data.stations.size - stations.size,
     )
 }
@@ -150,9 +165,18 @@ class FavoritesDataStore @Inject constructor(
         }
     }
 
-    suspend fun reorderFavorites(stations: List<Station>) {
+    // Puts the given stations into this order, within the slots they already occupy, so that a
+    // reordered filter group leaves the other stations in place. Works on the stored data, so a
+    // stale list from the UI can neither drop nor revert anything. Unknown UUIDs are ignored.
+    suspend fun reorderFavorites(orderedUuids: List<String>) {
         store.updateData { current ->
-            current.copy(stations = stations)
+            val byUuid = current.stations.associateBy { it.stationuuid }
+            val ordered = orderedUuids.distinct().mapNotNull { byUuid[it] }
+            val moved = ordered.mapTo(mutableSetOf()) { it.stationuuid }
+            val next = ordered.iterator()
+            current.copy(
+                stations = current.stations.map { if (it.stationuuid in moved) next.next() else it }
+            )
         }
     }
 

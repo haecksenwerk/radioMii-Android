@@ -12,10 +12,8 @@ import com.radiomii.data.remote.NetworkMonitor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -44,8 +42,7 @@ class SearchViewModel @Inject constructor(
     private val _searchVersion = MutableStateFlow(0)
     val searchVersion: StateFlow<Int> = _searchVersion.asStateFlow()
 
-    val favorites: StateFlow<List<Station>> = favoritesRepository.favoritesFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val favorites: StateFlow<List<Station>> = favoritesRepository.favorites
 
     private var currentQuery = ""
     private var currentOffset = 0

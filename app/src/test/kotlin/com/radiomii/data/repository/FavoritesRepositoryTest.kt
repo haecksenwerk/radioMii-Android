@@ -41,7 +41,7 @@ class FavoritesRepositoryTest {
             scope = testScope.backgroundScope,
             produceFile = { tempFile },
         )
-        repository = FavoritesRepository(FavoritesDataStore(dataStore), errors)
+        repository = FavoritesRepository(FavoritesDataStore(dataStore), errors, testScope.backgroundScope)
     }
 
     @After
@@ -58,6 +58,14 @@ class FavoritesRepositoryTest {
             assertEquals(GlobalError.FAVORITES_LIMIT, awaitItem())
         }
         assertEquals(500, repository.favoritesFlow.first().size)
+    }
+
+    @Test
+    fun `held data follows the stored favorites`() = testScope.runTest {
+        repository.addFavorite(station("a"))
+
+        assertEquals(listOf("a"), repository.data.first { it != null }?.stations?.map { it.stationuuid })
+        assertEquals(listOf("a"), repository.favorites.first { it.isNotEmpty() }.map { it.stationuuid })
     }
 
     @Test

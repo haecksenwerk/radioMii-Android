@@ -50,9 +50,10 @@ fun FavoritesScreen(
     modifier: Modifier = Modifier,
     viewModel: FavoritesViewModel = hiltViewModel(),
 ) {
-    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
-    val filterNames by viewModel.filterNames.collectAsStateWithLifecycle()
-    val stationFilterMap by viewModel.stationFilterMap.collectAsStateWithLifecycle()
+    val data by viewModel.data.collectAsStateWithLifecycle()
+    val favorites = data?.stations.orEmpty()
+    val filterNames = data?.filters.orEmpty()
+    val stationFilterMap = data?.filterMap.orEmpty()
 
     val settings by appViewModel.settings.collectAsStateWithLifecycle()
 
@@ -85,16 +86,12 @@ fun FavoritesScreen(
 
     val lazyListState = rememberLazyListState()
     val viewListState = rememberLazyListState()
+    // Moves only update the list on screen; the order is saved once, when the drag ends.
     val reorderState = rememberReorderableLazyListState(lazyListState) { from, to ->
         reorderList = reorderList.toMutableList().apply { add(to.index, removeAt(from.index)) }
-        if (activeFilter != null) {
-            // A filter group is active: reorderList is only a subset of all favorites.
-            // Merge the reordered subset back into the full list so the other stations
-            // are not lost when saving.
-            viewModel.reorderFavoritesSubset(reorderList, favorites)
-        } else {
-            viewModel.reorderFavorites(reorderList)
-        }
+    }
+    val saveOrder: () -> Unit = {
+        if (reorderList != displayedFavorites) viewModel.saveOrder(reorderList)
     }
 
     // Reset scroll on filter change to avoid stale positions causing visual glitches.
@@ -111,8 +108,8 @@ fun FavoritesScreen(
     }
 
     // Hide filter bar if no filters exist at all
-    LaunchedEffect(filterNames) {
-        if (filterNames.isEmpty()) showFilterBar = false
+    LaunchedEffect(data?.filters) {
+        if (data != null && filterNames.isEmpty()) showFilterBar = false
     }
 
     Scaffold(
@@ -213,6 +210,10 @@ fun FavoritesScreen(
             )
         },
     ) { padding ->
+        // Not loaded yet: show nothing rather than the "no favorites" page. Usually already loaded
+        // during the splash screen. Also keeps the filter bar from sliding in on the first frame.
+        if (data == null) return@Scaffold
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -359,7 +360,7 @@ fun FavoritesScreen(
                                             isEditMode = true,
                                             onClick = { appViewModel.play(station) },
                                             modifier = Modifier,
-                                            dragHandleModifier = Modifier.draggableHandle(),
+                                            dragHandleModifier = Modifier.draggableHandle(onDragStopped = saveOrder),
                                             isNewsStation = settings.scheduledNews.enabled && settings.scheduledNews.stationId == station.stationuuid,
                                         )
                                     }
