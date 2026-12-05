@@ -12,6 +12,7 @@ import com.radiomii.data.prefs.SanitizedBackup
 import com.radiomii.data.prefs.parseBackup
 import com.radiomii.data.prefs.SettingsDataStore
 import com.radiomii.data.repository.FavoritesRepository
+import com.radiomii.data.repository.HistoryRepository
 import com.radiomii.data.repository.StationRepository
 import com.radiomii.domain.model.AppSettings
 import com.radiomii.domain.model.Country
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -55,6 +57,7 @@ class SettingsViewModel @Inject constructor(
     private val store: SettingsDataStore,
     private val stationRepository: StationRepository,
     private val favoritesRepository: FavoritesRepository,
+    private val historyRepository: HistoryRepository,
     private val json: Json,
 ) : ViewModel() {
 
@@ -90,6 +93,18 @@ class SettingsViewModel @Inject constructor(
     fun setBackgroundPlayback(enabled: Boolean) = viewModelScope.launch { store.setBackgroundPlayback(enabled) }
     fun setShowFindOnButton(enabled: Boolean) = viewModelScope.launch { store.setShowFindOnButton(enabled) }
     fun setFindOnProvider(provider: MusicProvider) = viewModelScope.launch { store.setFindOnProvider(provider) }
+
+    // History
+    fun setHistoryLimit(limit: Int) = viewModelScope.launch { store.setHistoryLimit(limit) }
+    // Turning the history off deletes it completely, saved songs included.
+    fun setHistoryEnabled(enabled: Boolean) = viewModelScope.launch {
+        store.setHistoryEnabled(enabled)
+        if (!enabled) historyRepository.clear(keepStarred = false)
+    }
+    val hasHistory: StateFlow<Boolean> = historyRepository.entries
+        .map { !it.isNullOrEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    fun setConfirmHistoryClear(confirm: Boolean) = viewModelScope.launch { store.setConfirmHistoryClear(confirm) }
 
     // Favorites
     fun setHighlightUnassigned(enabled: Boolean) = viewModelScope.launch { store.setHighlightUnassigned(enabled) }

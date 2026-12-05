@@ -242,4 +242,42 @@
     <string name="a11y_open_in_youtube_music">Apri in YouTube Music</string>
     <string name="a11y_sort_by_name">Ordina per nome</string>
     <string name="a11y_sort_by_station_count">Ordina per numero di stazioni</string>
+
+    <!-- History -->
+    <string name="nav_history">Cronologia</string>
+    <string name="history_filter_all">Tutti</string>
+    <string name="history_filter_starred">Salvati</string>
+    <string name="history_today">Oggi</string>
+    <string name="history_yesterday">Ieri</string>
+    <string name="history_empty_title">Ancora nessun brano</string>
+    <string name="history_empty_message">I brani compaiono qui dopo 30 secondi di riproduzione.</string>
+    <string name="history_empty_filtered">Nessun brano per questo filtro.</string>
+    <string name="history_station_empty">Ancora nessun brano da questa stazione. I brani compaiono qui dopo 30 secondi di riproduzione.</string>
+    <string name="history_share">Condividi cronologia</string>
+    <string name="history_clear">Cancella cronologia</string>
+    <string name="history_clear_all">Elimina tutto</string>
+    <string name="dialog_clear_history_title">Cancella cronologia</string>
+    <string name="dialog_clear_history_message">Verranno eliminati tutti i brani tranne quelli salvati. Questa azione non può essere annullata.</string>
+    <string name="dialog_clear_history_all_title">Elimina tutto</string>
+    <string name="dialog_clear_history_all_message">Verranno eliminati tutti i brani, compresi quelli salvati. Questa azione non può essere annullata.</string>
+    <string name="history_entry_removed">Brano rimosso</string>
+    <string name="common_undo">Annulla</string>
+    <string name="history_copied">Copiato negli appunti</string>
+    <string name="a11y_star_track">Salva brano</string>
+    <string name="a11y_unstar_track">Rimuovi dai salvati</string>
+    <string name="overlay_star_track">Salva brano</string>
+    <string name="overlay_track_starred">Salvato</string>
+    <string name="overlay_recently_played">Riprodotti di recente</string>
+    <string name="snackbar_track_starred">Brano salvato</string>
+    <string name="snackbar_track_unstarred">Brano non più salvato</string>
+    <string name="settings_history_title">Cronologia</string>
+    <string name="settings_history_limit">Numero massimo di voci</string>
+    <string name="settings_history_limit_hint">I brani salvati non vengono contati</string>
+    <string name="settings_history_confirm">Chiedi conferma prima di eliminare</string>
+    <string name="settings_history_confirm_desc">Chiedi prima di cancellare la cronologia</string>
+    <string name="settings_history_enabled">Registra cronologia</string>
+    <string name="settings_history_enabled_desc">Conserva un elenco dei brani riprodotti</string>
+    <string name="dialog_disable_history_title">Disattiva cronologia</string>
+    <string name="dialog_disable_history_message">La cronologia verrà eliminata completamente, compresi i brani salvati. Questa azione non può essere annullata.</string>
+    <string name="dialog_disable_history_confirm">Disattiva</string>
 </resources>

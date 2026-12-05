@@ -6,13 +6,19 @@ import com.radiomii.data.player.PlayerController
 import com.radiomii.data.prefs.SettingsDataStore
 import com.radiomii.data.remote.FaviconFetcherService
 import com.radiomii.data.repository.FavoritesRepository
+import com.radiomii.data.repository.HistoryRepository
 import com.radiomii.data.repository.StationRepository
+import com.radiomii.domain.history.findRecentEntry
 import com.radiomii.domain.model.AppSettings
+import com.radiomii.domain.model.HistoryEntry
 import com.radiomii.domain.model.ScheduledNews
 import com.radiomii.domain.model.Station
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -27,6 +33,10 @@ sealed class VoteOutcome {
     object AlreadyVoted : VoteOutcome()
     object Error : VoteOutcome()
 }
+
+// ── Star outcome ──────────────────────────────────────────────────────────────
+
+enum class StarOutcome { STARRED, UNSTARRED }
 
 // ── Icon search state ─────────────────────────────────────────────────────────
 
@@ -47,6 +57,7 @@ class NowPlayingViewModel @Inject constructor(
     private val stationRepository: StationRepository,
     private val faviconFetcherService: FaviconFetcherService,
     private val settingsDataStore: SettingsDataStore,
+    private val historyRepository: HistoryRepository,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings> = settingsDataStore.settings
@@ -60,6 +71,34 @@ class NowPlayingViewModel @Inject constructor(
     val isPlayingNews = playerController.isPlayingNews
 
     val favorites: StateFlow<List<Station>> = favoritesRepository.favorites
+
+    // The history entry of the song playing now, if it was recorded or starred already.
+    val currentTrackEntry: StateFlow<HistoryEntry?> = combine(
+        historyRepository.entries, activeStation, metadata,
+    ) { entries, station, meta ->
+        if (entries == null || station == null || meta == null || !meta.hasContent) return@combine null
+        findRecentEntry(entries, station.stationuuid, meta.artist, meta.title, System.currentTimeMillis())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val _starEvent = MutableSharedFlow<StarOutcome>()
+    val starEvent: SharedFlow<StarOutcome> = _starEvent.asSharedFlow()
+
+    // Stars the playing song, which puts it into the history right away, before the usual
+    // play time. Unstarring keeps the entry.
+    fun toggleTrackStar() {
+        val station = activeStation.value ?: return
+        val meta = metadata.value?.takeIf { it.hasContent } ?: return
+        val existing = currentTrackEntry.value
+        viewModelScope.launch {
+            if (existing?.starred == true) {
+                historyRepository.setStarred(existing.id, false)
+                _starEvent.emit(StarOutcome.UNSTARRED)
+            } else {
+                historyRepository.record(station, meta.artist, meta.title, starred = true)
+                _starEvent.emit(StarOutcome.STARRED)
+            }
+        }
+    }
 
     private val _voteEvent = MutableSharedFlow<VoteOutcome>()
     val voteEvent: SharedFlow<VoteOutcome> = _voteEvent.asSharedFlow()

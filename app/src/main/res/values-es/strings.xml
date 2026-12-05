@@ -242,4 +242,42 @@
     <string name="a11y_open_in_youtube_music">Abrir en YouTube Music</string>
     <string name="a11y_sort_by_name">Ordenar por nombre</string>
     <string name="a11y_sort_by_station_count">Ordenar por número de emisoras</string>
+
+    <!-- History -->
+    <string name="nav_history">Historial</string>
+    <string name="history_filter_all">Todas</string>
+    <string name="history_filter_starred">Guardadas</string>
+    <string name="history_today">Hoy</string>
+    <string name="history_yesterday">Ayer</string>
+    <string name="history_empty_title">Aún no hay canciones</string>
+    <string name="history_empty_message">Las canciones aparecen aquí tras sonar 30 segundos.</string>
+    <string name="history_empty_filtered">No hay canciones para este filtro.</string>
+    <string name="history_station_empty">Aún no hay canciones de esta emisora. Las canciones aparecen aquí tras sonar 30 segundos.</string>
+    <string name="history_share">Compartir historial</string>
+    <string name="history_clear">Borrar historial</string>
+    <string name="history_clear_all">Borrar todo</string>
+    <string name="dialog_clear_history_title">Borrar historial</string>
+    <string name="dialog_clear_history_message">Se borrarán todas las canciones excepto las guardadas. Esta acción no se puede deshacer.</string>
+    <string name="dialog_clear_history_all_title">Borrar todo</string>
+    <string name="dialog_clear_history_all_message">Se borrarán todas las canciones, incluidas las guardadas. Esta acción no se puede deshacer.</string>
+    <string name="history_entry_removed">Canción eliminada</string>
+    <string name="common_undo">Deshacer</string>
+    <string name="history_copied">Copiado al portapapeles</string>
+    <string name="a11y_star_track">Guardar canción</string>
+    <string name="a11y_unstar_track">Quitar de guardadas</string>
+    <string name="overlay_star_track">Guardar canción</string>
+    <string name="overlay_track_starred">Guardada</string>
+    <string name="overlay_recently_played">Reproducidas recientemente</string>
+    <string name="snackbar_track_starred">Canción guardada</string>
+    <string name="snackbar_track_unstarred">Canción ya no guardada</string>
+    <string name="settings_history_title">Historial</string>
+    <string name="settings_history_limit">Número máximo de entradas</string>
+    <string name="settings_history_limit_hint">Las canciones guardadas no cuentan</string>
+    <string name="settings_history_confirm">Confirmar antes de borrar</string>
+    <string name="settings_history_confirm_desc">Preguntar antes de borrar el historial</string>
+    <string name="settings_history_enabled">Guardar historial</string>
+    <string name="settings_history_enabled_desc">Guardar una lista de las canciones reproducidas</string>
+    <string name="dialog_disable_history_title">Desactivar historial</string>
+    <string name="dialog_disable_history_message">El historial se borrará por completo, incluidas las canciones guardadas. Esta acción no se puede deshacer.</string>
+    <string name="dialog_disable_history_confirm">Desactivar</string>
 </resources>

@@ -37,9 +37,11 @@ import com.radiomii.data.player.toStation
 import com.radiomii.data.prefs.SettingsDataStore
 import com.radiomii.data.remote.NetworkMonitor
 import com.radiomii.data.repository.FavoritesRepository
+import com.radiomii.data.repository.HistoryRepository
 import com.radiomii.data.repository.StationRepository
 import com.radiomii.domain.error.GlobalError
 import com.radiomii.domain.error.GlobalErrorManager
+import com.radiomii.domain.history.TrackFilter
 import com.radiomii.domain.model.IcyMetadata
 import com.radiomii.domain.model.Station
 import dagger.hilt.android.AndroidEntryPoint
@@ -47,6 +49,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -66,6 +72,7 @@ class RadioMiiPlayerService : MediaSessionService() {
     @Inject lateinit var playbackState: PlaybackStateHolder
     @Inject lateinit var networkMonitor: NetworkMonitor
     @Inject lateinit var globalErrorManager: GlobalErrorManager
+    @Inject lateinit var historyRepository: HistoryRepository
 
     private var mediaSession: MediaSession? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -74,6 +81,10 @@ class RadioMiiPlayerService : MediaSessionService() {
     private lateinit var retry: StreamRetry
     private lateinit var sleepTimer: SleepTimer
     private lateinit var newsScheduler: NewsScheduler
+    private lateinit var trackRecorder: TrackRecorder
+
+    // Mirrors player.isPlaying for the track recorder.
+    private val isPlaying = MutableStateFlow(false)
 
     // Latest favorites, for their custom names and icons.
     private var favorites: List<Station> = emptyList()
@@ -137,7 +148,13 @@ class RadioMiiPlayerService : MediaSessionService() {
             switchTo = ::switchToNews,
         )
 
+        trackRecorder = TrackRecorder(
+            scope = serviceScope,
+            record = { historyRepository.record(it.station, it.artist, it.title) },
+        )
+
         restoreState()
+        observeTracks()
 
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(
@@ -171,6 +188,26 @@ class RadioMiiPlayerService : MediaSessionService() {
                 favorites = it
                 refreshActiveStation()
             }
+        }
+    }
+
+    // Feeds the track recorder: only songs that play, outside the scheduled news and while the
+    // history is enabled, count.
+    private fun observeTracks() {
+        serviceScope.launch {
+            combine(
+                metadataHolder.metadata,
+                playbackState.activeStation,
+                isPlaying,
+                playbackState.isPlayingNews,
+                settingsDataStore.settingsFlow.map { it.historyEnabled }.distinctUntilChanged(),
+            ) { metadata, station, playing, news, enabled ->
+                if (!enabled || !playing || news || station == null || metadata == null) return@combine null
+                if (!TrackFilter.isMusic(metadata.artist, metadata.title, station.displayName)) {
+                    return@combine null
+                }
+                TrackCandidate(station, metadata.artist, metadata.title)
+            }.collect { trackRecorder.update(it) }
         }
     }
 
@@ -283,6 +320,7 @@ class RadioMiiPlayerService : MediaSessionService() {
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            this@RadioMiiPlayerService.isPlaying.value = isPlaying
             if (isPlaying) retry.onPlaying()
         }
 
@@ -440,6 +478,7 @@ class RadioMiiPlayerService : MediaSessionService() {
         // The timers end with the service; the shared state must say so.
         retry.cancel()
         sleepTimer.reset()
+        trackRecorder.cancel()
         playbackState.isPlayingNews.value = false
         serviceScope.cancel()
         mediaSession?.release()

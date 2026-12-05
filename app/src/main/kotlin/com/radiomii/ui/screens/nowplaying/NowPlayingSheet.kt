@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.Newspaper
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -35,7 +36,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.radiomii.R
+import com.radiomii.ui.components.FindOnButton
 import com.radiomii.ui.components.SleepTimerButton
+import com.radiomii.ui.components.rememberLinkOpener
+import com.radiomii.ui.screens.history.RecentlyPlayedSheet
 import com.radiomii.ui.components.StationIcon
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -54,6 +58,7 @@ fun NowPlayingSheet(
     val sleepTimer by viewModel.sleepTimer.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val currentTrackEntry by viewModel.currentTrackEntry.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val density = LocalDensity.current
@@ -66,19 +71,17 @@ fun NowPlayingSheet(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val linkError = stringResource(R.string.link_open_error)
-    val openLink: (String) -> Unit = { url ->
-        if (!openInBrowser(context, url)) {
-            scope.launch { snackbarHostState.showSnackbar(linkError) }
-        }
-    }
+    val openLink = rememberLinkOpener(snackbarHostState)
     val voteSuccessMsg = stringResource(R.string.overlay_vote_success)
     val voteAlreadyMsg = stringResource(R.string.overlay_vote_already)
     val voteErrorMsg = stringResource(R.string.overlay_vote_error)
+    val starredMsg = stringResource(R.string.snackbar_track_starred)
+    val unstarredMsg = stringResource(R.string.snackbar_track_unstarred)
 
     val showSleepTimerDialog = remember { mutableStateOf(false) }
     val showNewsDialog = remember { mutableStateOf(false) }
     val showIconSearchDialog = remember { mutableStateOf(false) }
+    var showRecentlyPlayed by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
 
     // Intercept back gesture to dismiss the sheet (Support for Predictive Back)
@@ -126,6 +129,15 @@ fun NowPlayingSheet(
                 is VoteOutcome.Error -> voteErrorMsg
             }
             snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.starEvent.collect { outcome ->
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(
+                if (outcome == StarOutcome.STARRED) starredMsg else unstarredMsg
+            )
         }
     }
 
@@ -219,6 +231,31 @@ fun NowPlayingSheet(
                                         },
                                         leadingIcon = { Icon(Icons.Default.Share, null) },
                                     )
+                                    if (settings.historyEnabled && metadata?.hasContent == true) {
+                                        val isStarred = currentTrackEntry?.starred == true
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(stringResource(
+                                                    if (isStarred) R.string.overlay_track_starred else R.string.overlay_star_track
+                                                ))
+                                            },
+                                            onClick = { viewModel.toggleTrackStar(); menuExpanded = false },
+                                            leadingIcon = {
+                                                if (isStarred) {
+                                                    Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary)
+                                                } else {
+                                                    Icon(Icons.Outlined.StarOutline, null)
+                                                }
+                                            },
+                                        )
+                                    }
+                                    if (settings.historyEnabled && station != null) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.overlay_recently_played)) },
+                                            onClick = { showRecentlyPlayed = true; menuExpanded = false },
+                                            leadingIcon = { Icon(Icons.Default.History, null) },
+                                        )
+                                    }
                                     val metaDisplay = metadata?.display
                                     if (!metaDisplay.isNullOrBlank()) {
                                         DropdownMenuItem(
@@ -412,6 +449,16 @@ fun NowPlayingSheet(
                     size = 56.dp,
                 )
             }
+        }
+    }
+
+    if (showRecentlyPlayed && settings.historyEnabled) {
+        station?.let { s ->
+            RecentlyPlayedSheet(
+                stationUuid = s.stationuuid,
+                stationName = s.displayName,
+                onDismiss = { showRecentlyPlayed = false },
+            )
         }
     }
 

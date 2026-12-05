@@ -9,6 +9,8 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStoreFile
 import com.radiomii.data.prefs.FavoritesData
 import com.radiomii.data.prefs.FavoritesSerializer
+import com.radiomii.data.prefs.HistoryData
+import com.radiomii.data.prefs.HistorySerializer
 import com.radiomii.domain.error.GlobalError
 import com.radiomii.domain.error.GlobalErrorManager
 import dagger.Module
@@ -44,4 +46,15 @@ object DataStoreModule {
             produceFile = { file },
         )
     }
+
+    // The history is not worth an error message: a corrupt file is replaced by an empty one.
+    @Provides
+    @Singleton
+    @Suppress("unused", "UnusedDeclaration")
+    fun provideHistoryDataStore(@ApplicationContext context: Context): DataStore<HistoryData> =
+        DataStoreFactory.create(
+            serializer = HistorySerializer,
+            corruptionHandler = ReplaceFileCorruptionHandler { HistoryData() },
+            produceFile = { context.dataStoreFile("history.json") },
+        )
 }

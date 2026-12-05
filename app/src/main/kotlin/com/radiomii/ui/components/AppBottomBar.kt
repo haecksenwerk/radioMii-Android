@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Settings
@@ -39,6 +40,7 @@ import com.radiomii.ui.navigation.Screen
 fun AppBottomBar(
     currentDestination: NavDestination?,
     onNavigate: (Screen) -> Unit,
+    showHistory: Boolean = true,
 ) {
     NavigationBar {
         // Favorites
@@ -123,6 +125,40 @@ fun AppBottomBar(
             },
             label = { Text(stringResource(R.string.nav_search)) },
         )
+
+        // History: the clock hand turns back once when selected
+        if (showHistory) {
+            val historySelected = currentDestination?.hasRoute(Screen.History::class) == true
+            val historyRotation = remember { Animatable(0f) }
+            val historyScale by animateFloatAsState(
+                targetValue = if (historySelected) 1.1f else 1f,
+                animationSpec = tween(300),
+                label = "history_scale",
+            )
+            LaunchedEffect(historySelected) {
+                if (historySelected) {
+                    historyRotation.snapTo(0f)
+                    historyRotation.animateTo(-360f, animationSpec = tween(durationMillis = 600))
+                } else {
+                    historyRotation.snapTo(0f)
+                }
+            }
+            NavigationBarItem(
+                selected = historySelected,
+                onClick = { onNavigate(Screen.History) },
+                icon = {
+                    Icon(
+                        imageVector = Icons.Default.History,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .rotate(historyRotation.value)
+                            .scale(historyScale),
+                    )
+                },
+                label = { Text(stringResource(R.string.nav_history)) },
+            )
+        }
 
         // Settings
         val settingsSelected = currentDestination?.hasRoute(Screen.Settings::class) == true ||

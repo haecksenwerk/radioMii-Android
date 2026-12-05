@@ -1,4 +1,4 @@
-package com.radiomii.ui.screens.nowplaying
+package com.radiomii.util
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

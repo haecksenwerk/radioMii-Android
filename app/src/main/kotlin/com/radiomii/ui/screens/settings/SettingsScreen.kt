@@ -61,6 +61,7 @@ import com.radiomii.R
 import com.radiomii.domain.model.MusicProvider
 import com.radiomii.domain.model.SortOrder
 import com.radiomii.domain.model.DEFAULT_TAG_LIST
+import com.radiomii.domain.model.HISTORY_LIMITS
 import com.radiomii.domain.model.TagShortcutMode
 import com.radiomii.domain.model.ThemeColor
 import com.radiomii.domain.model.ThemeMode
@@ -103,6 +104,8 @@ fun SettingsScreen(
         mutableStateOf(AppCompatDelegate.getApplicationLocales()[0]?.language ?: "system")
     }
     val showClearFavoritesDialog = remember { mutableStateOf(false) }
+    val showDisableHistoryDialog = remember { mutableStateOf(false) }
+    val hasHistory by viewModel.hasHistory.collectAsStateWithLifecycle()
     val showCountryDialog = remember { mutableStateOf(false) }
     val showReorderTagsDialog = remember { mutableStateOf(false) }
     val showCreateFilterDialog = remember { mutableStateOf(false) }
@@ -744,6 +747,61 @@ fun SettingsScreen(
             }
 
 
+            // ─── History ─────────────────────────────────────────────────────
+            item {
+                SectionHeader(title = stringResource(R.string.settings_history_title))
+                val historyEnter = expandVertically(expandFrom = Alignment.Top, animationSpec = tween(durationMillis = 300)) +
+                        slideInVertically(initialOffsetY = { fullHeight -> -fullHeight / 2 }, animationSpec = tween(durationMillis = 300))
+                val historyExit = shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = tween(durationMillis = 220)) +
+                        slideOutVertically(targetOffsetY = { fullHeight -> -fullHeight / 2 }, animationSpec = tween(durationMillis = 220))
+                SettingsCard {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_history_enabled),
+                        subtitle = stringResource(R.string.settings_history_enabled_desc),
+                        checked = settings.historyEnabled,
+                        onCheckedChange = { enabled ->
+                            // Turning off deletes everything, saved songs included.
+                            if (!enabled && hasHistory && settings.confirmHistoryClear) {
+                                showDisableHistoryDialog.value = true
+                            } else {
+                                viewModel.setHistoryEnabled(enabled)
+                            }
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.History,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                    )
+                    AnimatedVisibility(visible = settings.historyEnabled, enter = historyEnter, exit = historyExit) {
+                        SegmentedButtonRow(
+                            title = stringResource(R.string.settings_history_limit),
+                            options = HISTORY_LIMITS,
+                            selected = settings.historyLimit,
+                            onSelect = { viewModel.setHistoryLimit(it) },
+                            labelOf = { it.toString() },
+                            subtitle = stringResource(R.string.settings_history_limit_hint),
+                        )
+                    }
+                    AnimatedVisibility(visible = settings.historyEnabled, enter = historyEnter, exit = historyExit) {
+                        SwitchRow(
+                            title = stringResource(R.string.settings_history_confirm),
+                            subtitle = stringResource(R.string.settings_history_confirm_desc),
+                            checked = settings.confirmHistoryClear,
+                            onCheckedChange = { viewModel.setConfirmHistoryClear(it) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.DeleteSweep,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
 
             // ─── About ───────────────────────────────────────────────────────
             item {
@@ -862,6 +920,33 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = viewModel::cancelImport) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
+    }
+
+    // ─── Disable History Confirmation Dialog ────────────────────────────────
+    if (showDisableHistoryDialog.value) {
+        AlertDialog(
+            onDismissRequest = { showDisableHistoryDialog.value = false },
+            title = { Text(stringResource(R.string.dialog_disable_history_title)) },
+            text = { Text(stringResource(R.string.dialog_disable_history_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.setHistoryEnabled(false)
+                        showDisableHistoryDialog.value = false
+                    },
+                ) {
+                    Text(
+                        stringResource(R.string.dialog_disable_history_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDisableHistoryDialog.value = false }) {
                     Text(stringResource(R.string.common_cancel))
                 }
             },

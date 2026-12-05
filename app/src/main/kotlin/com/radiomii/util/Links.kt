@@ -1,4 +1,4 @@
-package com.radiomii.ui.screens.nowplaying
+package com.radiomii.util
 
 import android.content.ActivityNotFoundException
 import android.content.Context

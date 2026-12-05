@@ -115,6 +115,7 @@ fun <T> SegmentedButtonRow(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     iconOf: (@Composable (T) -> Unit)? = null,
+    subtitle: String? = null,
 ) {
     Column(
         modifier = modifier
@@ -165,6 +166,14 @@ fun <T> SegmentedButtonRow(
                     }
                 )
             }
+        }
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
     }
 }

@@ -242,4 +242,42 @@
     <string name="a11y_open_in_youtube_music">Отвори в YouTube Music</string>
     <string name="a11y_sort_by_name">Сортирай по име</string>
     <string name="a11y_sort_by_station_count">Сортирай по брой станции</string>
+
+    <!-- History -->
+    <string name="nav_history">История</string>
+    <string name="history_filter_all">Всички</string>
+    <string name="history_filter_starred">Запазени</string>
+    <string name="history_today">Днес</string>
+    <string name="history_yesterday">Вчера</string>
+    <string name="history_empty_title">Все още няма песни</string>
+    <string name="history_empty_message">Песните се появяват тук, след като са звучали 30 секунди.</string>
+    <string name="history_empty_filtered">Няма песни за този филтър.</string>
+    <string name="history_station_empty">Все още няма песни от тази станция. Песните се появяват тук, след като са звучали 30 секунди.</string>
+    <string name="history_share">Сподели историята</string>
+    <string name="history_clear">Изчисти историята</string>
+    <string name="history_clear_all">Изтрий всичко</string>
+    <string name="dialog_clear_history_title">Изчисти историята</string>
+    <string name="dialog_clear_history_message">Всички песни освен запазените ще бъдат изтрити. Това действие не може да бъде отменено.</string>
+    <string name="dialog_clear_history_all_title">Изтрий всичко</string>
+    <string name="dialog_clear_history_all_message">Всички песни, включително запазените, ще бъдат изтрити. Това действие не може да бъде отменено.</string>
+    <string name="history_entry_removed">Песента е премахната</string>
+    <string name="common_undo">Отмени</string>
+    <string name="history_copied">Копирано в клипборда</string>
+    <string name="a11y_star_track">Запази песента</string>
+    <string name="a11y_unstar_track">Премахни от запазените</string>
+    <string name="overlay_star_track">Запази песента</string>
+    <string name="overlay_track_starred">Запазена</string>
+    <string name="overlay_recently_played">Наскоро изпълнени</string>
+    <string name="snackbar_track_starred">Песента е запазена</string>
+    <string name="snackbar_track_unstarred">Песента вече не е запазена</string>
+    <string name="settings_history_title">История</string>
+    <string name="settings_history_limit">Максимален брой записи</string>
+    <string name="settings_history_limit_hint">Запазените песни не се броят</string>
+    <string name="settings_history_confirm">Потвърждение преди изтриване</string>
+    <string name="settings_history_confirm_desc">Питане преди изчистване на историята</string>
+    <string name="settings_history_enabled">Записвай историята</string>
+    <string name="settings_history_enabled_desc">Пази списък с изпълнените песни</string>
+    <string name="dialog_disable_history_title">Изключи историята</string>
+    <string name="dialog_disable_history_message">Историята ще бъде изтрита изцяло, включително запазените песни. Това действие не може да бъде отменено.</string>
+    <string name="dialog_disable_history_confirm">Изключи</string>
 </resources>

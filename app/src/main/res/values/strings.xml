@@ -242,4 +242,42 @@
     <string name="a11y_open_in_youtube_music">Open in YouTube Music</string>
     <string name="a11y_sort_by_name">Sort by name</string>
     <string name="a11y_sort_by_station_count">Sort by number of stations</string>
+
+    <!-- History -->
+    <string name="nav_history">History</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_filter_starred">Saved</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <string name="history_empty_title">No songs yet</string>
+    <string name="history_empty_message">Songs appear here after playing for 30 seconds.</string>
+    <string name="history_empty_filtered">No songs for this filter.</string>
+    <string name="history_station_empty">No songs from this station yet. Songs appear here after playing for 30 seconds.</string>
+    <string name="history_share">Share history</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_all">Delete everything</string>
+    <string name="dialog_clear_history_title">Clear history</string>
+    <string name="dialog_clear_history_message">All songs except the saved ones will be deleted. This action cannot be undone.</string>
+    <string name="dialog_clear_history_all_title">Delete everything</string>
+    <string name="dialog_clear_history_all_message">All songs, including the saved ones, will be deleted. This action cannot be undone.</string>
+    <string name="history_entry_removed">Song removed</string>
+    <string name="common_undo">Undo</string>
+    <string name="history_copied">Copied to clipboard</string>
+    <string name="a11y_star_track">Save song</string>
+    <string name="a11y_unstar_track">Remove from saved</string>
+    <string name="overlay_star_track">Save song</string>
+    <string name="overlay_track_starred">Saved</string>
+    <string name="overlay_recently_played">Recently played</string>
+    <string name="snackbar_track_starred">Song saved</string>
+    <string name="snackbar_track_unstarred">Song no longer saved</string>
+    <string name="settings_history_title">History</string>
+    <string name="settings_history_limit">Maximum entries</string>
+    <string name="settings_history_limit_hint">Saved songs are not counted</string>
+    <string name="settings_history_confirm">Confirm before deleting</string>
+    <string name="settings_history_confirm_desc">Ask before clearing the history</string>
+    <string name="settings_history_enabled">Record history</string>
+    <string name="settings_history_enabled_desc">Keep a list of played songs</string>
+    <string name="dialog_disable_history_title">Turn off history</string>
+    <string name="dialog_disable_history_message">The history will be deleted completely, including saved songs. This action cannot be undone.</string>
+    <string name="dialog_disable_history_confirm">Turn off</string>
 </resources>

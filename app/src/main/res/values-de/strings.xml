@@ -242,4 +242,42 @@
     <string name="a11y_open_in_youtube_music">In YouTube Music öffnen</string>
     <string name="a11y_sort_by_name">Nach Name sortieren</string>
     <string name="a11y_sort_by_station_count">Nach Anzahl der Sender sortieren</string>
+
+    <!-- History -->
+    <string name="nav_history">Verlauf</string>
+    <string name="history_filter_all">Alle</string>
+    <string name="history_filter_starred">Gemerkt</string>
+    <string name="history_today">Heute</string>
+    <string name="history_yesterday">Gestern</string>
+    <string name="history_empty_title">Noch keine Titel</string>
+    <string name="history_empty_message">Titel erscheinen hier, sobald sie 30 Sekunden gelaufen sind.</string>
+    <string name="history_empty_filtered">Keine Titel für diesen Filter.</string>
+    <string name="history_station_empty">Noch keine Titel von diesem Sender. Titel erscheinen hier, sobald sie 30 Sekunden gelaufen sind.</string>
+    <string name="history_share">Verlauf teilen</string>
+    <string name="history_clear">Verlauf löschen</string>
+    <string name="history_clear_all">Alles löschen</string>
+    <string name="dialog_clear_history_title">Verlauf löschen</string>
+    <string name="dialog_clear_history_message">Alle Titel außer den gemerkten werden gelöscht. Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="dialog_clear_history_all_title">Alles löschen</string>
+    <string name="dialog_clear_history_all_message">Alle Titel einschließlich der gemerkten werden gelöscht. Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="history_entry_removed">Titel entfernt</string>
+    <string name="common_undo">Rückgängig</string>
+    <string name="history_copied">In die Zwischenablage kopiert</string>
+    <string name="a11y_star_track">Titel merken</string>
+    <string name="a11y_unstar_track">Nicht mehr merken</string>
+    <string name="overlay_star_track">Titel merken</string>
+    <string name="overlay_track_starred">Gemerkt</string>
+    <string name="overlay_recently_played">Zuletzt gespielt</string>
+    <string name="snackbar_track_starred">Titel gemerkt</string>
+    <string name="snackbar_track_unstarred">Titel nicht mehr gemerkt</string>
+    <string name="settings_history_title">Verlauf</string>
+    <string name="settings_history_limit">Maximale Anzahl Einträge</string>
+    <string name="settings_history_limit_hint">Gemerkte Titel werden nicht mitgezählt</string>
+    <string name="settings_history_confirm">Vor dem Löschen nachfragen</string>
+    <string name="settings_history_confirm_desc">Rückfrage beim Löschen des Verlaufs</string>
+    <string name="settings_history_enabled">Verlauf aufzeichnen</string>
+    <string name="settings_history_enabled_desc">Gespielte Titel in einer Liste festhalten</string>
+    <string name="dialog_disable_history_title">Verlauf deaktivieren</string>
+    <string name="dialog_disable_history_message">Der Verlauf wird vollständig gelöscht, auch die gemerkten Titel. Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="dialog_disable_history_confirm">Deaktivieren</string>
 </resources>

@@ -1,4 +1,4 @@
-package com.radiomii.ui.screens.nowplaying
+package com.radiomii.util
 
 import com.radiomii.domain.model.MusicProvider
 import org.junit.Assert.assertEquals

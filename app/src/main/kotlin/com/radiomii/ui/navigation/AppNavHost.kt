@@ -32,6 +32,7 @@ import com.radiomii.ui.screens.appinfo.AppInfoScreen
 import com.radiomii.ui.screens.appinfo.LegalInfoScreen
 import com.radiomii.ui.screens.appinfo.LicensesScreen
 import com.radiomii.ui.screens.favorites.FavoritesScreen
+import com.radiomii.ui.screens.history.HistoryScreen
 import com.radiomii.ui.screens.nowplaying.NowPlayingSheet
 import com.radiomii.ui.screens.search.SearchScreen
 import com.radiomii.ui.screens.settings.SettingsScreen
@@ -93,6 +94,7 @@ fun AppNavHost(appViewModel: AppViewModel) {
                 }
                 AppBottomBar(
                     currentDestination = currentDestination,
+                    showHistory = settings.historyEnabled,
                     onNavigate = { route ->
                         // If navigating away while a Settings sub-screen is active,
                         // pop back to Settings first so the sub-stack is not saved/restored.
@@ -132,6 +134,9 @@ fun AppNavHost(appViewModel: AppViewModel) {
                     FavoritesScreen(
                         appViewModel = appViewModel,
                     )
+                }
+                composable<Screen.History> {
+                    HistoryScreen()
                 }
                 composable<Screen.Settings> {
                     SettingsScreen(
