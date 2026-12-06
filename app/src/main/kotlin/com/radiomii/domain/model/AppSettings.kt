@@ -21,8 +21,6 @@ data class AppSettings(
     val scheduledNews: ScheduledNews = ScheduledNews(),
     // Off: nothing is recorded, and the tab and player entries are hidden.
     val historyEnabled: Boolean = true,
-    // Most unstarred songs kept in the history, one of HISTORY_LIMITS.
-    val historyLimit: Int = DEFAULT_HISTORY_LIMIT,
     // Ask before clearing the history.
     val confirmHistoryClear: Boolean = true,
 )

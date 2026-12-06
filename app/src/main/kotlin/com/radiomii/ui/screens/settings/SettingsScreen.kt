@@ -61,7 +61,6 @@ import com.radiomii.R
 import com.radiomii.domain.model.MusicProvider
 import com.radiomii.domain.model.SortOrder
 import com.radiomii.domain.model.DEFAULT_TAG_LIST
-import com.radiomii.domain.model.HISTORY_LIMITS
 import com.radiomii.domain.model.TagShortcutMode
 import com.radiomii.domain.model.ThemeColor
 import com.radiomii.domain.model.ThemeMode
@@ -775,16 +774,6 @@ fun SettingsScreen(
                             )
                         },
                     )
-                    AnimatedVisibility(visible = settings.historyEnabled, enter = historyEnter, exit = historyExit) {
-                        SegmentedButtonRow(
-                            title = stringResource(R.string.settings_history_limit),
-                            options = HISTORY_LIMITS,
-                            selected = settings.historyLimit,
-                            onSelect = { viewModel.setHistoryLimit(it) },
-                            labelOf = { it.toString() },
-                            subtitle = stringResource(R.string.settings_history_limit_hint),
-                        )
-                    }
                     AnimatedVisibility(visible = settings.historyEnabled, enter = historyEnter, exit = historyExit) {
                         SwitchRow(
                             title = stringResource(R.string.settings_history_confirm),

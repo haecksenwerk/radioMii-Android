@@ -91,13 +91,6 @@ class HistoryDataStoreTest {
     }
 
     @Test
-    fun `trim shortens the history to a lower limit`() = testScope.runTest {
-        (1..5).forEach { store.add(entry("e$it", it * 1_000L), limit = 50) }
-        store.trim(limit = 2)
-        assertEquals(listOf("e5", "e4"), ids())
-    }
-
-    @Test
     fun `restore puts a removed entry back at its place`() = testScope.runTest {
         (1..3).forEach { store.add(entry("e$it", it * 1_000L), limit = 20) }
         val removed = store.entriesFlow.first()[1]

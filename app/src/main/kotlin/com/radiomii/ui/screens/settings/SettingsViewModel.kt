@@ -95,7 +95,6 @@ class SettingsViewModel @Inject constructor(
     fun setFindOnProvider(provider: MusicProvider) = viewModelScope.launch { store.setFindOnProvider(provider) }
 
     // History
-    fun setHistoryLimit(limit: Int) = viewModelScope.launch { store.setHistoryLimit(limit) }
     // Turning the history off deletes it completely, saved songs included.
     fun setHistoryEnabled(enabled: Boolean) = viewModelScope.launch {
         store.setHistoryEnabled(enabled)

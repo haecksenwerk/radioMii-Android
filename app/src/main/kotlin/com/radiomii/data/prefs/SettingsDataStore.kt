@@ -42,7 +42,6 @@ private object Keys {
     val SCHEDULED_NEWS_JSON = stringPreferencesKey("scheduled_news_json")
     val LAST_EXPORT_URI = stringPreferencesKey("last_export_uri")
     val HISTORY_ENABLED = booleanPreferencesKey("history_enabled")
-    val HISTORY_LIMIT = intPreferencesKey("history_limit")
     val CONFIRM_HISTORY_CLEAR = booleanPreferencesKey("confirm_history_clear")
 }
 
@@ -120,7 +119,6 @@ class SettingsDataStore @Inject constructor(
                 runCatching { json.decodeFromString<ScheduledNews>(it) }.getOrDefault(ScheduledNews())
             } ?: ScheduledNews(),
             historyEnabled = prefs[Keys.HISTORY_ENABLED] ?: true,
-            historyLimit = prefs[Keys.HISTORY_LIMIT]?.takeIf { it in HISTORY_LIMITS } ?: DEFAULT_HISTORY_LIMIT,
             confirmHistoryClear = prefs[Keys.CONFIRM_HISTORY_CLEAR] ?: true,
         )
     }
@@ -170,7 +168,6 @@ class SettingsDataStore @Inject constructor(
     suspend fun setFavoritesHintShown(shown: Boolean) = context.dataStore.edit { it[Keys.FAVORITES_HINT_SHOWN] = shown }
     suspend fun setSleepTimerMinutes(minutes: Int) = context.dataStore.edit { it[Keys.SLEEP_TIMER_MINUTES] = minutes }
     suspend fun setHistoryEnabled(enabled: Boolean) = context.dataStore.edit { it[Keys.HISTORY_ENABLED] = enabled }
-    suspend fun setHistoryLimit(limit: Int) = context.dataStore.edit { it[Keys.HISTORY_LIMIT] = limit }
     suspend fun setConfirmHistoryClear(confirm: Boolean) = context.dataStore.edit { it[Keys.CONFIRM_HISTORY_CLEAR] = confirm }
     suspend fun setSleepTimerCancelOnStop(enabled: Boolean) = context.dataStore.edit { it[Keys.SLEEP_TIMER_CANCEL_ON_STOP] = enabled }
 

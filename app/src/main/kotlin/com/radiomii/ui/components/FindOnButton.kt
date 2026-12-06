@@ -1,7 +1,6 @@
 package com.radiomii.ui.components
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -9,6 +8,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.radiomii.R
@@ -31,17 +31,41 @@ fun FindOnButton(
         onClick = { onOpen(musicSearchUrl(provider, artist, title)) },
         modifier = modifier,
     ) {
-        Icon(
-            imageVector = when (provider) {
-                MusicProvider.SPOTIFY -> Icons.Default.MusicNote
-                MusicProvider.YOUTUBE -> Icons.Default.PlayCircle
-            },
-            contentDescription = stringResource(
-                when (provider) {
-                    MusicProvider.SPOTIFY -> R.string.a11y_open_in_spotify
-                    MusicProvider.YOUTUBE -> R.string.a11y_open_in_youtube_music
-                }
-            ),
+        MusicProviderIcon(provider, contentDescription = findOnDescription(provider))
+    }
+}
+
+// The service's name, which is not translated.
+fun musicProviderName(provider: MusicProvider): String = when (provider) {
+    MusicProvider.SPOTIFY -> "Spotify"
+    MusicProvider.YOUTUBE -> "YouTube Music"
+}
+
+@Composable
+fun findOnDescription(provider: MusicProvider): String = stringResource(
+    when (provider) {
+        MusicProvider.SPOTIFY -> R.string.a11y_open_in_spotify
+        MusicProvider.YOUTUBE -> R.string.a11y_open_in_youtube_music
+    }
+)
+
+// The same icon as in the settings, where the service is chosen.
+@Composable
+fun MusicProviderIcon(
+    provider: MusicProvider,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) {
+    when (provider) {
+        MusicProvider.SPOTIFY -> Icon(
+            painter = painterResource(R.drawable.ic_spotify),
+            contentDescription = contentDescription,
+            modifier = modifier,
+        )
+        MusicProvider.YOUTUBE -> Icon(
+            imageVector = Icons.Default.PlayCircle,
+            contentDescription = contentDescription,
+            modifier = modifier,
         )
     }
 }

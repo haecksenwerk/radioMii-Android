@@ -110,11 +110,4 @@ class HistoryDataStore @Inject constructor(
             current.copy(entries = if (keepStarred) current.entries.filter { it.starred } else emptyList())
         }
     }
-
-    suspend fun trim(limit: Int) {
-        store.updateData { current ->
-            val trimmed = applyHistoryLimit(current.entries, limit)
-            if (trimmed.size == current.entries.size) current else current.copy(entries = trimmed)
-        }
-    }
 }

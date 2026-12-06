@@ -2,9 +2,9 @@ package com.radiomii.domain.model
 
 import kotlinx.serialization.Serializable
 
-// Choices for the history size; starred entries don't count.
-val HISTORY_LIMITS = listOf(20, 50, 100, 200)
-const val DEFAULT_HISTORY_LIMIT = 20
+// Most unstarred songs kept in the history; starred entries don't count. About 13 hours of music
+// radio, while the file stays small.
+const val HISTORY_LIMIT = 200
 
 // A song that was played. The station's name and icon are copied, so that the entry stays
 // readable after the station was renamed or removed from the favorites.

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.ThumbUp
@@ -29,6 +30,8 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -36,11 +39,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.radiomii.R
-import com.radiomii.ui.components.FindOnButton
+import com.radiomii.ui.components.MusicProviderIcon
+import com.radiomii.ui.components.findOnDescription
+import com.radiomii.ui.components.musicProviderName
 import com.radiomii.ui.components.SleepTimerButton
 import com.radiomii.ui.components.rememberLinkOpener
 import com.radiomii.ui.screens.history.RecentlyPlayedSheet
 import com.radiomii.ui.components.StationIcon
+import com.radiomii.util.musicSearchUrl
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -81,6 +87,7 @@ fun NowPlayingSheet(
     val showSleepTimerDialog = remember { mutableStateOf(false) }
     val showNewsDialog = remember { mutableStateOf(false) }
     val showIconSearchDialog = remember { mutableStateOf(false) }
+    var showStationInfo by remember { mutableStateOf(false) }
     var showRecentlyPlayed by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
 
@@ -172,17 +179,6 @@ fun NowPlayingSheet(
                         },
                         title = {},
                         actions = {
-                            // Music provider open button
-                            val song = metadata?.takeIf { it.hasContent }
-                            if (settings.showFindOnButton && song != null && isPlaying) {
-                                FindOnButton(
-                                    provider = settings.findOnProvider,
-                                    artist = song.artist,
-                                    title = song.title,
-                                    onOpen = openLink,
-                                )
-                            }
-
                             // News button — only shown when station is in favorites
                             if (isFavorite) {
                                 IconButton(onClick = { showNewsDialog.value = true }) {
@@ -212,6 +208,13 @@ fun NowPlayingSheet(
                                     expanded = menuExpanded,
                                     onDismissRequest = { menuExpanded = false },
                                 ) {
+                                    if (station != null) {
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.overlay_station_info)) },
+                                            onClick = { showStationInfo = true; menuExpanded = false },
+                                            leadingIcon = { Icon(Icons.Outlined.Info, null) },
+                                        )
+                                    }
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.overlay_vote)) },
                                         onClick = { viewModel.vote(); menuExpanded = false },
@@ -231,31 +234,6 @@ fun NowPlayingSheet(
                                         },
                                         leadingIcon = { Icon(Icons.Default.Share, null) },
                                     )
-                                    if (settings.historyEnabled && metadata?.hasContent == true) {
-                                        val isStarred = currentTrackEntry?.starred == true
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(stringResource(
-                                                    if (isStarred) R.string.overlay_track_starred else R.string.overlay_star_track
-                                                ))
-                                            },
-                                            onClick = { viewModel.toggleTrackStar(); menuExpanded = false },
-                                            leadingIcon = {
-                                                if (isStarred) {
-                                                    Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary)
-                                                } else {
-                                                    Icon(Icons.Outlined.StarOutline, null)
-                                                }
-                                            },
-                                        )
-                                    }
-                                    if (settings.historyEnabled && station != null) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.overlay_recently_played)) },
-                                            onClick = { showRecentlyPlayed = true; menuExpanded = false },
-                                            leadingIcon = { Icon(Icons.Default.History, null) },
-                                        )
-                                    }
                                     val metaDisplay = metadata?.display
                                     if (!metaDisplay.isNullOrBlank()) {
                                         DropdownMenuItem(
@@ -366,31 +344,50 @@ fun NowPlayingSheet(
 
                     Spacer(Modifier.height(16.dp))
 
-                    // Station tag chips
+                    // Actions for the song above. The height is fixed, so that nothing moves
+                    // when a song starts or ends.
                     Box(modifier = Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.CenterStart) {
-                        station?.let { s ->
-                            val chipLabels = buildList {
-                                if (s.country.isNotBlank()) add(s.country)
-                                if (s.state.isNotBlank()) add(s.state)
-                                if (s.url.startsWith("https")) add("HTTPS")
-                                val codecBitrate = when {
-                                    s.codec.isNotBlank() && s.bitrate > 0 -> "${s.codec} ${s.bitrate}k"
-                                    s.bitrate > 0 -> "${s.bitrate}k"
-                                    s.codec.isNotBlank() -> s.codec
-                                    else -> null
+                        val song = metadata?.takeIf { it.hasContent }
+                        if (song != null) {
+                            Row(
+                                modifier = Modifier
+                                    .horizontalScroll(rememberScrollState())
+                                    .fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                if (settings.historyEnabled) {
+                                    val isStarred = currentTrackEntry?.starred == true
+                                    FilledTonalButton(
+                                        onClick = { viewModel.toggleTrackStar() },
+                                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isStarred) Icons.Default.Star else Icons.Outlined.StarOutline,
+                                            contentDescription = null,
+                                            tint = if (isStarred) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                                            modifier = Modifier.size(ButtonDefaults.IconSize),
+                                        )
+                                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                                        Text(stringResource(
+                                            if (isStarred) R.string.overlay_track_starred else R.string.overlay_star_track
+                                        ))
+                                    }
                                 }
-                                if (codecBitrate != null) add(codecBitrate)
-                                s.tagList.forEach { add(it) }
-                            }
-                            if (chipLabels.isNotEmpty()) {
-                                Row(
-                                    modifier = Modifier
-                                        .horizontalScroll(rememberScrollState())
-                                        .fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    chipLabels.forEach { label ->
-                                        SuggestionChip(onClick = {}, label = { Text(label) })
+                                if (settings.showFindOnButton) {
+                                    val provider = settings.findOnProvider
+                                    val description = findOnDescription(provider)
+                                    FilledTonalButton(
+                                        onClick = { openLink(musicSearchUrl(provider, song.artist, song.title)) },
+                                        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+                                        modifier = Modifier.semantics { contentDescription = description },
+                                    ) {
+                                        MusicProviderIcon(
+                                            provider = provider,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(ButtonDefaults.IconSize),
+                                        )
+                                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                                        Text(musicProviderName(provider))
                                     }
                                 }
                             }
@@ -438,6 +435,24 @@ fun NowPlayingSheet(
                     }
                 }
 
+                // The station's recently played songs, across from the sleep timer
+                if (settings.historyEnabled && station != null) {
+                    IconButton(
+                        onClick = { showRecentlyPlayed = true },
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(24.dp)
+                            .size(56.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = stringResource(R.string.overlay_recently_played),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                }
+
                 // Sleep timer button
                 SleepTimerButton(
                     state = sleepTimer,
@@ -449,6 +464,12 @@ fun NowPlayingSheet(
                     size = 56.dp,
                 )
             }
+        }
+    }
+
+    if (showStationInfo) {
+        station?.let { s ->
+            StationInfoDialog(station = s, onDismiss = { showStationInfo = false })
         }
     }
 
