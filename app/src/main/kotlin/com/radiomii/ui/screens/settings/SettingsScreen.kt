@@ -67,6 +67,7 @@ import com.radiomii.domain.model.ThemeMode
 // Country model not used directly in this file (picker dialog moved out)
 import com.radiomii.ui.theme.CUSTOM_SWATCH_COLORS
 import com.radiomii.ui.theme.isEffectiveDarkTheme
+import com.radiomii.ui.components.LogoTopAppBar
 
 private data class LanguageOption(val code: String, val nativeName: String, val displayName: String)
 
@@ -158,10 +159,7 @@ fun SettingsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.nav_settings)) },
-                windowInsets = WindowInsets(0),
-            )
+            LogoTopAppBar(screenName = stringResource(R.string.nav_settings))
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = WindowInsets(0),

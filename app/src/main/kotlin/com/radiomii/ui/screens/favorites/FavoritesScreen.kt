@@ -10,7 +10,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,15 +26,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.radiomii.R
 import com.radiomii.domain.model.Station
-import com.radiomii.ui.theme.isEffectiveDarkTheme
 import com.radiomii.ui.components.FavoriteRow
+import com.radiomii.ui.components.LogoTopAppBar
 import com.radiomii.ui.components.FilterChipsRow
 import com.radiomii.ui.AppViewModel
 import com.radiomii.ui.screens.settings.ReorderFiltersDialog
@@ -135,17 +133,8 @@ fun FavoritesScreen(
             }
         },
         topBar = {
-            CenterAlignedTopAppBar(
-                windowInsets = WindowInsets(0),
-                title = {
-                    Image(
-                        painter = painterResource(
-                            if (!isEffectiveDarkTheme(settings.themeMode)) R.drawable.logo_lm else R.drawable.logo_dm
-                        ),
-                        contentDescription = stringResource(R.string.nav_favorites),
-                        modifier = Modifier.height(28.dp),
-                    )
-                },
+            LogoTopAppBar(
+                screenName = stringResource(R.string.nav_favorites),
                 actions = {
                     if (isEditMode) {
                         IconButton(onClick = { isEditMode = false }) {
