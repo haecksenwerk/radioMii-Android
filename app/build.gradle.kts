@@ -22,8 +22,8 @@ android {
         applicationId = "com.radiomii"
         minSdk = 28
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.1.2"
+        versionCode = 8
+        versionName = "1.2.0"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
     }
 
