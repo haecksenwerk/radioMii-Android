@@ -28,6 +28,7 @@ import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
 import com.radiomii.MainActivity
 import com.radiomii.data.player.IcyMetadataHolder
 import com.radiomii.data.player.PlaybackCommands
@@ -144,7 +145,11 @@ class RadioMiiPlayerService : MediaSessionService() {
             favorites = favoritesRepository.favoritesFlow,
             isPlayingNews = playbackState.isPlayingNews,
             currentStation = { playbackState.activeStation.value },
-            isPlaying = { player.isPlaying },
+            // Buffering or a phone call don't end playback; the news must still return then.
+            isPlaying = {
+                isBusy() || (player.playWhenReady &&
+                    player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE)
+            },
             switchTo = ::switchToNews,
         )
 
@@ -250,11 +255,12 @@ class RadioMiiPlayerService : MediaSessionService() {
     }
 
     private fun restartStream() {
+        if (!player.playWhenReady) return
         playbackState.activeStation.value?.let { player.start(it) }
     }
 
     private fun onStreamFailed() {
-        globalErrorManager.emitError(GlobalError.PLAYBACK_ERROR)
+        showIfVisible(GlobalError.PLAYBACK_ERROR)
         sleepTimer.onInterrupted()
     }
 
@@ -343,7 +349,10 @@ class RadioMiiPlayerService : MediaSessionService() {
             }
         }
 
-        override fun onPlayerError(error: PlaybackException) = retry.onError()
+        override fun onPlayerError(error: PlaybackException) {
+            // A paused stream must stay paused: a retry would start playback on its own.
+            if (player.playWhenReady) retry.onError()
+        }
 
         // ICY metadata goes to the shared holder (MediaController doesn't reliably forward it).
         // Also update MediaSession metadata so the OS notification shows track info.
@@ -425,10 +434,25 @@ class RadioMiiPlayerService : MediaSessionService() {
             controller: MediaSession.ControllerInfo,
             isForPlayback: Boolean,
         ): ListenableFuture<MediaItemsWithStartPosition> {
-            val station = playbackState.activeStation.value
-                ?: return Futures.immediateFailedFuture(UnsupportedOperationException("No station"))
-            val item = if (isForPlayback) onUserStart(station) else station.toMediaItem()
-            return Futures.immediateFuture(MediaItemsWithStartPosition(listOf(item), 0, C.TIME_UNSET))
+            fun resume(station: Station): MediaItemsWithStartPosition {
+                val item = if (isForPlayback) onUserStart(station) else station.toMediaItem()
+                return MediaItemsWithStartPosition(listOf(item), 0, C.TIME_UNSET)
+            }
+            playbackState.activeStation.value?.let { return Futures.immediateFuture(resume(it)) }
+
+            // Right after the service starts, restoreState() may not have read the last station yet.
+            val future = SettableFuture.create<MediaItemsWithStartPosition>()
+            val job = serviceScope.launch {
+                val saved = settingsDataStore.activeStationFlow.first()
+                val station = playbackState.activeStation.value ?: saved?.let(::withFavoriteData)
+                if (station == null) {
+                    future.setException(UnsupportedOperationException("No station"))
+                } else {
+                    future.set(resume(station))
+                }
+            }
+            job.invokeOnCompletion { if (it != null) future.cancel(false) }
+            return future
         }
 
         override fun onCustomCommand(

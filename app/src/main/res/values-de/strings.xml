@@ -50,7 +50,10 @@
     <string name="favorites_hint_text">Nutze die Anfasser zum Sortieren und wische nach links/rechts zum Bearbeiten oder Löschen</string>
     <string name="favorites_saved">Favoriten erfolgreich gesichert</string>
     <string name="favorites_loaded">Favoriten erfolgreich geladen</string>
-    <string name="favorites_merged">%1$d Sender hinzugefügt, %2$d übersprungen</string>
+    <plurals name="favorites_merged">
+        <item quantity="one">%1$d Sender hinzugefügt, %2$d übersprungen</item>
+        <item quantity="other">%1$d Sender hinzugefügt, %2$d übersprungen</item>
+    </plurals>
     <string name="favorites_save_error">Favoriten konnten nicht gesichert werden</string>
     <string name="favorites_load_error">Favoriten konnten nicht geladen werden</string>
     <string name="favorites_load_error_newer_version">Diese Sicherung stammt von einer neueren radioMii-Version. Bitte aktualisiere die App, um sie zu laden.</string>
@@ -195,7 +198,10 @@
     <string name="sleep_timer_duration">Dauer (Minuten)</string>
     <string name="sleep_timer_start">Timer starten</string>
     <string name="sleep_timer_stop">Timer stoppen</string>
-    <string name="sleep_timer_remaining">Das Radio stoppt in %1$d Minuten</string>
+    <plurals name="sleep_timer_remaining">
+        <item quantity="one">Das Radio stoppt in %1$d Minute</item>
+        <item quantity="other">Das Radio stoppt in %1$d Minuten</item>
+    </plurals>
     <string name="sleep_timer_cancel_on_stop">Bei Wiedergabestopp abbrechen</string>
     <string name="sleep_timer_cancel_on_stop_desc">Wird zurückgesetzt, wenn die Wiedergabe unterbrochen oder ein neuer Sender gestartet wird</string>
 

@@ -50,7 +50,11 @@
     <string name="favorites_hint_text">Usa le maniglie di trascinamento per riordinare e scorri a sinistra/destra per modificare/eliminare</string>
     <string name="favorites_saved">Preferiti salvati con successo</string>
     <string name="favorites_loaded">Preferiti caricati con successo</string>
-    <string name="favorites_merged">%1$d stazioni aggiunte, %2$d ignorate</string>
+    <plurals name="favorites_merged">
+        <item quantity="one">%1$d stazione aggiunta, ignorate: %2$d</item>
+        <item quantity="many">%1$d stazioni aggiunte, ignorate: %2$d</item>
+        <item quantity="other">%1$d stazioni aggiunte, ignorate: %2$d</item>
+    </plurals>
     <string name="favorites_save_error">Impossibile salvare i preferiti</string>
     <string name="favorites_load_error">Impossibile caricare i preferiti</string>
     <string name="favorites_load_error_newer_version">Questo backup proviene da una versione più recente di radioMii. Aggiorna l\'app per caricarlo.</string>
@@ -195,7 +199,11 @@
     <string name="sleep_timer_duration">Durata (minuti)</string>
     <string name="sleep_timer_start">Avvia timer</string>
     <string name="sleep_timer_stop">Ferma timer</string>
-    <string name="sleep_timer_remaining">La radio si fermerà tra %1$d minuti</string>
+    <plurals name="sleep_timer_remaining">
+        <item quantity="one">La radio si fermerà tra %1$d minuto</item>
+        <item quantity="many">La radio si fermerà tra %1$d minuti</item>
+        <item quantity="other">La radio si fermerà tra %1$d minuti</item>
+    </plurals>
     <string name="sleep_timer_cancel_on_stop">Annulla auto se si interrompe</string>
     <string name="sleep_timer_cancel_on_stop_desc">Si azzera se l\'audio viene interrotto o parte una nuova stazione</string>
 

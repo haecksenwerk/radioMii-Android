@@ -30,6 +30,22 @@ class TrackFilterTest {
     }
 
     @Test
+    fun `songs and bands named with ambiguous words are kept`() {
+        assertTrue(music("Madonna", "Music"))
+        assertTrue(music("Rammstein", "Radio"))
+        assertTrue(music("Live", "Lightning Crashes"))
+        assertTrue(music("Talk Talk", "It's My Life"))
+        assertTrue(music("311", "Amber"))
+    }
+
+    @Test
+    fun `fields made of ambiguous words only are rejected`() {
+        assertFalse(music("Radio", "Live"))
+        assertFalse(music("Music", "Online"))
+        assertFalse(music("Info", "Service"))
+    }
+
+    @Test
     fun `live recordings and year ranges are kept`() {
         assertTrue(music("Bruce Springsteen", "Live 1975-1985"))
         assertTrue(music("Mecano", "Hijo de la luna (en directo)"))

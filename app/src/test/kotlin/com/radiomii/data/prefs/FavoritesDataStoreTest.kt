@@ -172,6 +172,16 @@ class FavoritesDataStoreTest {
     }
 
     @Test
+    fun `reorderFavorites drops duplicate stations from earlier imports`() = testScope.runTest {
+        // Written before the store reads the file, as an old import could have left it.
+        tempFile.outputStream().use {
+            FavoritesSerializer.writeTo(FavoritesData(stations = listOf(station("a"), station("b"), station("a"))), it)
+        }
+        store.reorderFavorites(listOf("b", "a"))
+        assertEquals(listOf("b", "a"), store.favoritesFlow.first().map { it.stationuuid })
+    }
+
+    @Test
     fun `reorderFilters persists new order`() = testScope.runTest {
         store.createFilter("A")
         store.createFilter("B")

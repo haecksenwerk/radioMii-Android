@@ -4,7 +4,9 @@ import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
 import com.radiomii.domain.model.Station
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.EncodeDefault
@@ -127,9 +129,14 @@ class FavoritesDataStore @Inject constructor(
 ) {
     // full snapshot, used for backup
     // Duplicate UUIDs (possible via earlier imports) would crash the lists, which use them as keys.
-    val dataFlow: Flow<FavoritesData> = store.data.map { data ->
-        data.copy(stations = data.stations.distinctBy { it.stationuuid })
-    }
+    // If the file can't be read and the corrupt copy can't be saved (e.g. storage full), the file
+    // stays untouched and the app starts without favorites instead of crashing on every start.
+    val dataFlow: Flow<FavoritesData> = store.data
+        .map { data -> data.copy(stations = data.stations.distinctBy { it.stationuuid }) }
+        .catch { e ->
+            if (e is CancellationException) throw e
+            emit(FavoritesData())
+        }
 
     val favoritesFlow: Flow<List<Station>> = dataFlow.map { it.stations }
     val filtersFlow: Flow<List<String>> = dataFlow.map { it.filters }
@@ -170,12 +177,14 @@ class FavoritesDataStore @Inject constructor(
     // stale list from the UI can neither drop nor revert anything. Unknown UUIDs are ignored.
     suspend fun reorderFavorites(orderedUuids: List<String>) {
         store.updateData { current ->
-            val byUuid = current.stations.associateBy { it.stationuuid }
+            // Same deduplication as dataFlow, so that each moved slot gets exactly one station.
+            val stations = current.stations.distinctBy { it.stationuuid }
+            val byUuid = stations.associateBy { it.stationuuid }
             val ordered = orderedUuids.distinct().mapNotNull { byUuid[it] }
             val moved = ordered.mapTo(mutableSetOf()) { it.stationuuid }
             val next = ordered.iterator()
             current.copy(
-                stations = current.stations.map { if (it.stationuuid in moved) next.next() else it }
+                stations = stations.map { if (it.stationuuid in moved) next.next() else it }
             )
         }
     }

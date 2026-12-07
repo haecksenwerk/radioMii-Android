@@ -5,6 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,7 +60,11 @@ fun SleepTimerDialog(
                 // Remaining time info when active
                 if (localIsActive) {
                     Text(
-                        text = stringResource(R.string.sleep_timer_remaining, timerState.remainingMinutes),
+                        text = pluralStringResource(
+                            R.plurals.sleep_timer_remaining,
+                            timerState.remainingMinutes,
+                            timerState.remainingMinutes,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.align(Alignment.CenterHorizontally),

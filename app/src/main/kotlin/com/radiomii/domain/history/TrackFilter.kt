@@ -47,17 +47,31 @@ object TrackFilter {
     // Words that are only a non-song when they are the whole artist or title.
     private val blockedFields = setOf(
         // English
-        "news", "weather", "traffic", "travel", "jingle", "jingles", "promo", "promotion",
-        "sponsor", "sponsored", "commercial", "ad", "ads", "interview", "podcast", "talk",
-        "show", "live", "radio", "stream", "station", "music", "musik", "online",
+        "news", "weather", "traffic", "jingle", "jingles", "promo", "promotion",
+        "sponsor", "sponsored", "commercial", "ad", "ads", "interview", "podcast",
         // German
-        "wetter", "service", "info", "infos", "moderation", "sendung", "werbung",
+        "wetter", "moderation", "sendung", "werbung",
         // Spanish
-        "tiempo", "patrocinio", "programa", "musica",
+        "patrocinio",
         // Italian
-        "meteo", "musica", "programma",
+        "meteo",
         // Bulgarian
-        "новини", "времето", "предаване", "музика", "радио",
+        "новини", "времето", "предаване",
+    ).map(::normalize).toSet()
+
+    // Like blockedFields, but also real song titles or band names ("Madonna - Music",
+    // "Live - Lightning Crashes"): they only count when both fields consist of such words.
+    private val ambiguousFields = setOf(
+        // English
+        "travel", "talk", "show", "live", "radio", "stream", "station", "music", "online",
+        // German
+        "musik", "service", "info", "infos",
+        // Spanish
+        "tiempo", "programa", "musica",
+        // Italian
+        "programma",
+        // Bulgarian
+        "музика", "радио",
     ).map(::normalize).toSet()
 
     // Stand-ins for a missing artist or title.
@@ -84,7 +98,8 @@ object TrackFilter {
         val t = title.trim()
         if (a.isEmpty() || t.isEmpty()) return false
         if (a.length > MAX_FIELD_LENGTH || t.length > MAX_FIELD_LENGTH) return false
-        if (a.none(Char::isLetter) || t.none(Char::isLetter)) return false
+        // Artists may be numbers only ("311"), titles need a word.
+        if (a.none(Char::isLetterOrDigit) || t.none(Char::isLetter)) return false
         if (urlPattern.containsMatchIn(a) || urlPattern.containsMatchIn(t)) return false
         if (hasPhoneNumber(a) || hasPhoneNumber(t)) return false
 
@@ -92,6 +107,7 @@ object TrackFilter {
         val titleNorm = normalize(t)
         if (artistNorm in placeholders || titleNorm in placeholders) return false
         if (artistNorm in blockedFields || titleNorm in blockedFields) return false
+        if (artistNorm in ambiguousFields && titleNorm in ambiguousFields) return false
 
         val words = tokens(a) + listOf("") + tokens(t)
         if (blockedPhrases.any { words.containsSequence(it) }) return false

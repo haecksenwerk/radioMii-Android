@@ -50,7 +50,11 @@
     <string name="favorites_hint_text">Usa los controles de arrastre para reordenar y desliza hacia la izquierda/derecha para editar/eliminar</string>
     <string name="favorites_saved">Favoritos guardados correctamente</string>
     <string name="favorites_loaded">Favoritos cargados correctamente</string>
-    <string name="favorites_merged">%1$d emisoras añadidas, %2$d omitidas</string>
+    <plurals name="favorites_merged">
+        <item quantity="one">%1$d emisora añadida, omitidas: %2$d</item>
+        <item quantity="many">%1$d emisoras añadidas, omitidas: %2$d</item>
+        <item quantity="other">%1$d emisoras añadidas, omitidas: %2$d</item>
+    </plurals>
     <string name="favorites_save_error">No se han podido guardar los favoritos</string>
     <string name="favorites_load_error">No se han podido cargar los favoritos</string>
     <string name="favorites_load_error_newer_version">Esta copia de seguridad procede de una versión más reciente de radioMii. Actualiza la app para cargarla.</string>
@@ -195,7 +199,11 @@
     <string name="sleep_timer_duration">Duración (minutos)</string>
     <string name="sleep_timer_start">Iniciar temporizador</string>
     <string name="sleep_timer_stop">Detener temporizador</string>
-    <string name="sleep_timer_remaining">La radio dejará de sonar en %1$d minutos</string>
+    <plurals name="sleep_timer_remaining">
+        <item quantity="one">La radio dejará de sonar en %1$d minuto</item>
+        <item quantity="many">La radio dejará de sonar en %1$d minutos</item>
+        <item quantity="other">La radio dejará de sonar en %1$d minutos</item>
+    </plurals>
     <string name="sleep_timer_cancel_on_stop">Cancelar al detenerse la reproducción</string>
     <string name="sleep_timer_cancel_on_stop_desc">Se restablece si se interrumpe el audio o empieza a sonar otra emisora</string>
 

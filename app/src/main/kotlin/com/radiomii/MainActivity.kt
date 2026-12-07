@@ -22,9 +22,10 @@ class MainActivity : AppCompatActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        // Waits only for local data, which decides the start screen. Network checks run later,
-        // so that favorites can be played right away even on a slow connection.
-        splashScreen.setKeepOnScreenCondition { appViewModel.hasFavorites.value == null }
+        // Waits only for local data (favorites and settings), which decides the start screen and
+        // its theme. Network checks run later, so that favorites can be played right away even
+        // on a slow connection.
+        splashScreen.setKeepOnScreenCondition { !appViewModel.isStartupDataLoaded() }
         lifecycleScope.launch {
             appViewModel.hasFavorites.first { it != null }
             reportFullyDrawn()

@@ -50,7 +50,10 @@
     <string name="favorites_hint_text">Използвай жестове за плъзгане наляво/надясно за редактиране/изтриване</string>
     <string name="favorites_saved">Любимите са запазени успешно</string>
     <string name="favorites_loaded">Любимите са заредени успешно</string>
-    <string name="favorites_merged">%1$d станции са добавени, %2$d са пропуснати</string>
+    <plurals name="favorites_merged">
+        <item quantity="one">%1$d станция е добавена, пропуснати: %2$d</item>
+        <item quantity="other">%1$d станции са добавени, пропуснати: %2$d</item>
+    </plurals>
     <string name="favorites_save_error">Неуспешен запис на любими</string>
     <string name="favorites_load_error">Неуспешно зареждане на любими</string>
     <string name="favorites_load_error_newer_version">Този архив е от по-нова версия на radioMii. Моля, обновете приложението, за да го заредите.</string>
@@ -195,7 +198,10 @@
     <string name="sleep_timer_duration">Продължителност (минути)</string>
     <string name="sleep_timer_start">Стартирай таймера</string>
     <string name="sleep_timer_stop">Спри таймера</string>
-    <string name="sleep_timer_remaining">Радиото ще спре след %1$d минути</string>
+    <plurals name="sleep_timer_remaining">
+        <item quantity="one">Радиото ще спре след %1$d минута</item>
+        <item quantity="other">Радиото ще спре след %1$d минути</item>
+    </plurals>
     <string name="sleep_timer_cancel_on_stop">Автоматично отменяне при спиране на възпроизвеждането</string>
     <string name="sleep_timer_cancel_on_stop_desc">Нулира се, ако звукът бъде прекъснат или започне нова станция</string>
 

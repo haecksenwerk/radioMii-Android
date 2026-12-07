@@ -85,6 +85,10 @@ class AppViewModel @Inject constructor(
         initialValue = null,
     )
 
+    // The start screen depends on the favorites, its look on the settings.
+    fun isStartupDataLoaded(): Boolean =
+        hasFavorites.value != null && settingsDataStore.isLoaded.value
+
     // Checks the connection in the background; the app is usable meanwhile, e.g. for favorites.
     // The loaded page is handed to the search screen.
     init {

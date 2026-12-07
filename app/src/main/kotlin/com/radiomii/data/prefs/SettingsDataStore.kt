@@ -128,6 +128,10 @@ class SettingsDataStore @Inject constructor(
     val settings: StateFlow<AppSettings> =
         settingsFlow.stateIn(scope, SharingStarted.Eagerly, AppSettings())
 
+    // False until the settings file has been read once; the splash screen waits for it.
+    val isLoaded: StateFlow<Boolean> =
+        settingsFlow.map { true }.stateIn(scope, SharingStarted.Eagerly, false)
+
     val activeStationFlow: Flow<Station?> = context.dataStore.data.map { prefs ->
         val stationJson = prefs[Keys.ACTIVE_STATION_JSON] ?: return@map null
         runCatching { json.decodeFromString<Station>(stationJson) }.getOrNull()

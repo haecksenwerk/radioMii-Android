@@ -52,6 +52,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -143,7 +144,7 @@ fun SettingsScreen(
             is ImportExportEvent.Saved     -> strFavoritesSaved
             is ImportExportEvent.Loaded    -> strFavoritesLoaded
             is ImportExportEvent.Merged    ->
-                stringResource(R.string.favorites_merged, event.added, event.skipped)
+                pluralStringResource(R.plurals.favorites_merged, event.added, event.added, event.skipped)
             is ImportExportEvent.SaveError -> strFavoritesSaveError
             is ImportExportEvent.LoadError -> strFavoritesLoadError
             is ImportExportEvent.LoadErrorNewerVersion ->
